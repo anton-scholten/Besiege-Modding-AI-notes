@@ -63,6 +63,15 @@ the game's cameras themselves instead, in depth order, into one texture:
 Done within one `WaitForEndOfFrame`, the game never sees the change. Runs without error
 on the title screen; image correctness in a level still to confirm.
 
+**A custom `projectionMatrix` is not enough for the level's image effects.** `Main Camera`
+in a level carries `VolumetricFogAndMist.VolumetricFog`, `ColorfulFog`, `PlanarReflections`
+and `RipplePostProcessing`; the fogs rebuild each pixel's world position from
+`Camera.fieldOfView` and `aspect`. Render with a wider matrix (a VR eye, about 100 degrees)
+while those stay at the game's 45 and the fog lands in the wrong place: a band at the horizon
+that slides as the view turns, distant terrain fogged out when looking down. Set
+`fieldOfView` and `aspect` to the matrix's size first (setting them resets the matrix), then
+the matrix; put `fieldOfView` back and call `ResetAspect()` after.
+
 ## The title screen is all orthographic
 
 `vr dump`-style inventory, `TITLE SCREEN`:
@@ -122,6 +131,15 @@ Three things make that rectangle wrong as it stands:
   smaller menus inside it) is all that colour has nothing to show.
 - **Hit-testing the topmost.** A full-screen invisible overlay is topmost everywhere, so
   "which menu is under the mouse" wants the *smallest* rectangle containing the point.
+- **Backdrops inside a menu.** `OptionsMenu` carries a full-screen `BG` (50×22) and `BLUR`
+  quad of its own, the title's `Mod List` a `BLUR` (35×33) beside its window-sized `bg`. The
+  union is then the whole screen, and the window is lost with the invisible overlays. Leave
+  out any one renderer that covers most of the screen; what is left is the window.
+
+On the title screen the same windows are **scene roots**, not under `HUD` (there is none)
+nor `HUD Cam`: `OptionsMenu` (`MainOptionsMenu`) and `Mod List` (`InternalModding.UI.ModListUI`,
+mesh UI despite the namespace: `MeshRenderer BG`, `UIScrollbar`, `DynamicText`). Find them
+by name with `GameObject.Find` (active objects only, so open ones) and a null parent.
 
 ## Steering the game's mouse picking without moving the mouse
 
@@ -236,6 +254,147 @@ renderer gives that system its own copy, so the change stays on the one effect.
 Particles/Alpha Blended is also the cheap route to a soft particle of your own: a texture made
 at runtime (white, alpha falling smoothly to zero at the rim) on camera-facing quads built into a
 dynamic mesh, with the same neutral tint, needs no bundle and no shader of your own.
+
+## The title screen is a 3D scene behind orthographic cameras
+
+`TITLE SCREEN` draws real meshes — planets with colliders, 3D `TextMesh` labels — through
+three orthographic cameras at one pose, (0, 0, -5.8) looking down +Z: `Main Camera` (size
+5.6, clears colour, depth -1), `Title CAm` (layer 19, the logo, size 3.72, clears depth) and
+`HUD Cam` (layer 13, MODS / ACHIEVEMENTS / cog, size 3.72). Drawn in perspective from behind
+that pose (orthographic flag cleared for the render — setting it resets the projection, so
+clear it first) the planets hold together in stereo. The logo and buttons do not: they are
+children of the `HUD Cam` object (`TITLE BIT`, `AlignTopRight`, `AlignBottomRight`, plus
+`TOOLTIPS` and a full-screen `FADE`), and the aligners put them back in the corners of
+whatever their camera's view currently is, every frame — so in perspective they cling to
+the edges of the picture whatever you do with the camera. Treat them as screen-space UI.
+The planets sit under `Mover/MAIN`; the scene's depth (about 4.3 units in front of the
+camera) is easiest found by raycasting down the orthographic view, since planets have
+colliders.
+
+Clicks there are **Unity's own mouse events**, not Besiege's raycasts: planets are
+`IslandController : ClickBehaviour` (`OnMouseOver` → `OnCursorOver` → `OnClickReleased`
+loads `levelToLoad`), MODS is `InternalModding.UI.ModListUI` with a `SimpleUIButton`.
+SendMouseEvents casts from every screen camera through its viewport with the camera's
+**culling mask** (and `eventMask`), so redirecting picking by zeroing a camera's mask — fine
+for levels, where Besiege raycasts with its own masks — makes the title unclickable. Keep
+the mask; whatever the camera then draws in its corner gets painted over anyway.
+`ScrollToZoom` can change a title camera's `orthographicSize`.
+
+**`HUD Cam` has full-screen colliders**: `BLUR` (25×12) and `CanvasBackCollider` (50×22),
+flat boxes 3.8 units in front of it. SendMouseEvents walks the screen cameras in depth order
+and keeps the hit of the *last* one that has one, so `HUD Cam` (depth 1.16) wins over `Main
+Camera` (-1). On a flat title they do no harm; re-aim the picking somewhere else (a
+controller ray from the planets' camera) and the HUD camera, still casting at the same mouse
+pixel, hits its click-catcher first and the planets never get the click. Set every other
+screen camera's `eventMask` to 0 for as long as the redirected pick should reach the world,
+and put it back after.
+
+## Moving the toolbars' buttons yourself
+
+Rearranging `TopBar` and `BottomBar` (Besiege VR fans them into arcs) is moving each button's
+transform by a screen delta, through `HUD Cam`. What the game does around that:
+
+- **It re-places the bars every frame**, after `LateUpdate` mods: move them in
+  `Camera.onPreCull`, by the difference between where a button is and where it should be.
+- **A button is a behaviour plus a collider on itself or on a direct child** (the tools keep
+  theirs on a child `BG`). Measure by the collider: the drawn area grows with tooltips.
+- **The selected block's collider is switched off.** Finding blocks by "has an enabled
+  collider" loses exactly the selected one; find them by type (`BlockButtonControl`). A
+  disabled collider's `bounds` is zero, so place that one by its transform.
+- **Fold-out panels are siblings of their button** under a parent holding both (`INFO`,
+  `MORE (old)`, `SettingsContainer`, each with a child `fold out`/`Settings (Fold Out)` full of
+  buttons of its own). Move the parent, and never collect buttons from inside a fold-out. The
+  settings fold-out is screen-tall; it can only stay where the game opens it.
+- **The tools' drop-down panels (move, rotate, mirror) have backgrounds that start at the top
+  of the screen**, behind the bar. With the button lower down they show as a strip rising
+  above it; shorten them to the button's top.
+- **The bars' backgrounds are several pieces** (`BG`, `darker`, `BG (Scaled)` per align group,
+  each under half the screen wide; the block bar's `MenuBG`, `TAB BUTTONS/BG` many screens
+  wide). Wide strips touching the screen edge are the background; everything else that is not
+  a button is a panel and must stay (hiding all non-button renderers hid the skin picker).
+- **The skin picker** (`BLOCK BUTTONS/SkinUIHolder`) is a tab on the selected block whose
+  `OverlayButton` covers the block; its closed panel hangs below the tab, hidden behind the
+  bar and off the bottom of the screen, and opens upwards. Anywhere else, cut what reaches
+  below the block.
+- **Block search** is `TAB BUTTONS/SEARCH_PARENT/SearchField`: the results are
+  `BlockButtonControl` clones in it, the text box its `Background`, `r_Text` and `InputFlash`.
+- **During a simulation only** `PlayButton`, `TimeScale`, `ResetCam`, `SettingsButton` and
+  `QuitButton` stay active in `TopBar`; the block bar goes.
+
+Moving things **only for drawing** (a panel opened the other way, a tip brought forward) has
+to be undone before the game looks again, and when the game looks matters:
+
+- **Much of it is eased from wherever it is** each frame. Leave a part moved and the game's
+  easing starts from there; undo at the start of the next frame and it has already drifted.
+  Undo at end of frame, after every camera (and any end-of-frame renders of your own).
+- **Some of it is placed after `Camera.onPreCull`**, late in the frame: the info fold-out's
+  `Keys`, `COM` and `Aero` are put back in screen coordinates where the bar was, and its
+  backing `fold out/BG` is sized to end there. Move those inside `Camera.onPreRender` and put
+  them back in `Camera.onPostRender`, per camera; the game runs nothing in between.
+- **A transform's layer is not its renderers'.** Those info parts sit on another layer than
+  their renderers (13, the HUD's); test a camera's culling mask against the renderer.
+- **The interface's stencil masks** (`Align (...)/BG/Mask`, material `Top+Bottom Bar Mask`) cover
+  where a group's panels open on the bar, and are themselves drawn (a grey strip under the bar's
+  background). A panel drawn elsewhere is cut off at the mask's edge, and the mask cannot follow
+  it without showing: give the masked backing an unmasked material of the same colour while drawing.
+
+- **A part moved only for drawing keeps its collider where the game has it**, and the next
+  frame's clicks (`SendMouseEvents`, before any `Update`) go there. Put each `BoxCollider.center`
+  where its part was drawn when moving the part back, and the game's centre back when it is no
+  longer drawn elsewhere. Anything later measured by such a collider must use the stored centre,
+  or each frame starts from the last one's drawing and drifts.
+  Moving a part's renderers does not move a collider on their parent (the move tool's `Global`,
+  `Pivot`, `Linked` hold theirs above their `BG` and icon): place such colliders by their own
+  centres. Colliders brought nearer the camera win the click over buttons behind them.
+- **Don't hide the game's own renderers with `enabled = false` across frames.** The game switches
+  a deselected category's or tool's backing off itself; switched back on by you the next frame,
+  it stays on for good. Switch off for drawing only.
+- **Turning a button** (about the HUD camera's axis) carries its children, but the game lays some
+  of them out in straight screen directions or world positions (the info fold-out's parts, its
+  backing's length): those come apart. Keep such a button upright for the game and turn it, with
+  everything it carries, only between `Camera.onPreRender` and `onPostRender`.
+
+- **Never switch a renderer off between `Camera.onPreRender` and `onPostRender`.** It has been
+  culled into the draw list by then, and switching it off crashed the player (SIGSEGV) on the
+  next draw. Shrink it to nothing (`localScale`) for the render instead; switch renderers off
+  only before culling (`Camera.onPreCull`).
+- **More is placed late than you would think**: a block's tooltip (on its first frame it is
+  still where the game had it, then it jumps), the skin picker (placed every frame by where its
+  block was on the bar), symmetry's advanced row. Anything you move for those must be done at
+  draw time, from where the game has them then. For a block's tooltip, take its block from the
+  mouse (the block whose rectangle contains it) and its arrow (`<tip>/Arrow`, tip at its lower
+  edge) rather than from where the game put the tooltip.
+- **The HUD camera** is orthographic, near 0.3, far 50; the interface sits about 28 units in front
+  of it. A panel brought about 12 units nearer drew over the blocks' 3D models; brought to within
+  a unit of the near plane it vanished.
+
+What the panels are made of:
+
+- **Move, rotate and mirror:** `<Tool>/BG` (red, behind the selected tool) holds
+  `Advanced options`: a plain backing `BG` turned 270° and 624 px tall that runs from off the top
+  of the screen to the end of the options, `PositionSnap`/`RotationSnap`, and
+  `Global`/`Pivot`/`Linked`.
+- **Symmetry:** `SymmetryOptions` is a child of its button, placed relative to it: a cap `BG Top`
+  behind the button, `X/Y/Z`, `Pivot`, `Advanced` (placement, select, erase). Closed, the game
+  slides it up above the button, which on a monitor is off the screen. The advanced row's
+  buttons are placed apart from their own backing `Advanced/BG`.
+- **Block tooltips** are not under `HUD`: `_PERSISTENT/BLOCKS/Tooltips (runtime)/BlockTooltip - <block>`
+  (the block's display name, not its button's name: "Small Wooden Block" for `SingleWood`). Some
+  (the small fuel barrel's) lay their stats out past the box's edge in the plain game too.
+- **The skin picker** (`SkinUIHolder`): its `OverlayButton` collider over the selected block is what
+  a second click on the block hits to open it; keep it clickable whatever else of it is hidden.
+  One that has faded out stays active with see-through materials (`VrPanes.Transparent`).
+- **A selected tool's red** is a `MaterialPropertyBlock` colour over a dark `sharedMaterial` on
+  `<Tool>/BG` (which also holds the tool's collider): copy it with `GetPropertyBlock` to draw the
+  same red elsewhere. A selected block's red (`<block>/BG`) and a selected category's black
+  (`<tab>/BG`) are plain materials.
+- **The block bar's pictures are opaque 3D models** (`IconPivot/Icon`, the HUD's layer) that reach
+  well towards the camera from their button's depth; the interface's quads are transparent and
+  depth-tested against them. A tip or panel brought about 3 world units nearer the orthographic
+  HUD camera draws over them (0.8 was not enough); it stays in place on screen.
+- **The settings fold-out opens by growing from a flat strip at the top of the screen**; a rule
+  that hides "wide strips at the edge" as bar background catches its labels mid-animation and
+  keeps them off. Decide such hiding afresh every frame, and never inside a fold-out.
 
 ## Checked
 
