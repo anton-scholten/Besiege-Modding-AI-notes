@@ -325,6 +325,24 @@ pixel, hits its click-catcher first and the planets never get the click. Set eve
 screen camera's `eventMask` to 0 for as long as the redirected pick should reach the world,
 and put it back after.
 
+**"Join our community" follows `Camera.main`, not the camera that draws it.** It is a
+`DynamicText` (DynamicText.dll, under `AlignBottomRight`). Its public `cam` is set to
+`Camera.main` once (the title's `Main Camera`), and every `Update` in which that camera has
+moved it pixel-snaps its own position — `cam.WorldToScreenPoint`, round, `ScreenToWorldPoint` —
+and recomputes its font size from the camera's `orthographicSize` or `fieldOfView` and
+`pixelHeight`. Override the main camera's view or projection across the game's `Update` (to
+re-aim picking, say) and the line jumps to the middle of the screen at another size, without
+its own camera having changed. Give it a disabled camera kept to the main camera's real view:
+`cam` is only re-read from `Camera.main` when null, and the swap regenerates the mesh once.
+Under the planets, `Mover/MAIN/Orbit/Items` (a `Rotate`) carries the moon, the level editor and
+the other worlds round the planet; moving `Orbit` moves their colliders with them.
+`MAIN/Planet/Moon (off)` is an inactive copy.
+
+**The achievements list is uGUI**, `JournalCanvas/Achievement_UI_List`, whose `BackgroundBlue`
+covers the whole screen; measure the window without it. The title's ACHIEVEMENTS button is
+`OpenAchievementsList : ClickBehaviour`, which acts on `OnClickReleased` (not `OnMouseUp`), and
+calls `GameGrind.AchievementUIList.TogglePanel()`.
+
 ## Moving the toolbars' buttons yourself
 
 Rearranging `TopBar` and `BottomBar` (Besiege VR fans them into arcs) is moving each button's
@@ -451,6 +469,14 @@ What the panels are made of:
 - **Tooltips sit in sub-buttons too.** Set-on-ground and reset-rotation are small buttons inside
   the move and rotate tools, each with its own `Tooltip` child, which `Find("Tooltip")` on the
   tool misses; it then counts as part of the tool and widens the bar's measured rectangle.
+- **Not everything named "Tooltip" is a tip.** The settings fold-out's tooltip switch is
+  `GENERAL/MuteButton/ToolTips/TooltipButton`, a red button with a collider (its icon a sibling).
+  Tips are drawn only: test for a collider before treating one as a tip.
+- **A faded tip stays active.** `Tooltip : ClickBehaviour` sits on the button (`tooltipParent`
+  the tip) and fades the tip through its renderers' alpha, the private float `percent` (0 hidden,
+  1 shown); the tip object is never switched off. Read `percent` by reflection to tell a tip
+  on show from one that has faded; `activeInHierarchy` says nothing. Block tips
+  (`BlockTooltip - <block>`) the same.
 
 ## The game's own window dragging
 

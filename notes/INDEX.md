@@ -260,7 +260,8 @@ bottom.
 - `168` Entity XML notes
 - `189` An entity's `<Mesh><Rotation>` does not turn the way a block's does
 - `199` The SETTINGS tab is Besiege's block mapper, so a docked panel serves it too
-- `211` Checked
+- `211` From a palette button to the object, and to a block's model
+- `229` Checked
 
 ## 18-vendoring-unity-code.md
 

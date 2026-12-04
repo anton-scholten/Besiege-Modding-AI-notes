@@ -208,6 +208,24 @@ block); turning to it neither closes nor reopens the mapper, so a panel must sta
 poll to come back — no event says SETTINGS is showing again. Edits go through
 `BlockMapper.OnEditField(mapper.Current, control)` as for a block.
 
+## From a palette button to the object, and to a block's model
+
+The level editor's list is mesh UI under `HUD/Snap left` (a space, not an underscore). Each item
+is a `LevelPrefabButton` (on `PrefabButton N`), whose public `prefab` is the object's
+`LevelPrefab`: `ID`, `category`, `icon` (the flat picture the list shows), `hasCustomGhost` and
+`ghostPrefab` (the placement ghost; null unless custom), `rotation`, `offset`. The list draws
+pictures, not models; the model is on the prefab.
+
+The block bar is the other way round: each block's button (`BlockButtonControl`) shows the
+block's actual meshes, `myRenderer` and its children (layer 19), already turned by the block's
+`<Icon>` rotation. Its mesh bounds can be much larger than what shows (the powered wheel's icon
+mesh is 2.2 units across for a wheel of about 1.2), so fit a copy by the bounds with care.
+
+Copying either for display — new GameObjects with `MeshFilter`/`MeshRenderer` carrying the
+`sharedMesh` and `sharedMaterials`, child by child, inactive children left out — runs none of the
+game's code and draws as the game does (Besiege VR's 3D hover preview). `SkinnedMeshRenderer`s
+copy as their bind pose.
+
 ## Checked
 
 Besiege 5.4.0f3, August 2026, with `./tools/peek.sh check`: `LevelEntity`,
