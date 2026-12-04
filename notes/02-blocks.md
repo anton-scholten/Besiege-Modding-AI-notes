@@ -503,6 +503,15 @@ Two things that go with it:
   Got wrong first time from the plausible reading that Unity's text shaders are
   the old fixed-function `combine primary, texture * primary`. In this build they
   are compiled vertex/fragment programs, and the input lists settle it.
+- **It rasterises at the size it takes on screen, no larger.** `calculatePxFontSize`
+  is `size` times pixels per world unit of its `cam` (orthographic:
+  `pixelHeight / (2 * orthographicSize)`; perspective: from the distance and field
+  of view), clamped to `minFontPxSize`..`maxFontPxSize`; the transform's scale is
+  not in it. So scaling the transform up only magnifies the same glyphs, and a
+  label that is 30 pixels tall on screen has 30-pixel glyphs: crisp on the monitor,
+  soft anywhere that picture is shown larger (Besiege VR's floating menus). Raising
+  `size` is what gives it more pixels. The type is in `DynamicText.dll`, not
+  `Assembly-CSharp`: reference that to use it.
   `Shader "GUI/3D Text Shader"` and its GLSL are stored as readable text in
   `sharedassets0.assets` — the shader source is the check, right there.
 
@@ -724,3 +733,22 @@ colliders, layers, stickiness, adding-point geometry and trigger placement can
 occupy a great many attempts and rule out nothing, because every one of those
 theories predicts the same symptom. An empty block answers the only question that
 splits the space, in one run.
+
+## A wheel is eight boxes, not a sphere or its mesh
+
+Read from the prefabs in `level0` (`tools/prefabs.py level0 Wheel`): the **Wheel** and
+**Unpowered Wheel** blocks collide as **eight `BoxCollider`s**, 1.938 x 0.323 x 0.319 m,
+on four children each holding a crossed pair, turned 0, 22.5, 45 and 67.5 degrees about
+the axle (local z), centred 0.189 m out along it -- a sixteen-pointed star of radius
+0.97. The block's own convex `MeshCollider` is there but **disabled**. The **Large Wheel**
+is the same with 2.748 x 0.582 x 0.637 m boxes. The **Small Wheel** is one sphere of
+radius 0.35 (its box collider disabled). Every one also carries a trigger sphere,
+`TriggerForJoint`.
+
+What follows for a mod: anything that treats a machine's colliders as shapes sees a
+wheel as eight thin bars that turn with it, not a disc -- eight times the shapes, a
+polygonal rim, and contact points from whichever bars are down. A model of "a wheel" for
+testing such code should be the eight bars; a sphere hid most of the real cost in the
+Sand mod's benchmark. Filter triggers, and skip disabled colliders, or the disabled mesh
+comes in as a wheel-sized box.
+

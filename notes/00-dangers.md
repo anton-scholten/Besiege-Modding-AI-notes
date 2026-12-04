@@ -74,6 +74,11 @@ Section names, not line numbers, because line numbers rot: find one with
 - **Level state is global and nothing restores it** — `Physics.gravity`,
   `RenderSettings.*` written during a run stay written into the next level. →
   15 *Level state is global*
+- **A GameObject a mod builds at runtime dies with the scene** unless it is
+  `DontDestroyOnLoad`, even when the mod's own object survives and still holds it in a
+  field. The field then compares equal to `null` while a version counter of yours still says
+  "built": nothing rebuilds it. Mark it persistent, or test the field for `null` too, not
+  only the counter. (Besiege VR's controller model vanished on entering any level.)
 - **A block behaviour only reaches its own block.** → 15 *A block behaviour only reaches its own block*
 - **Entity hooks:** `OnEntityPrefabCreation` reaches only the mod that owns the entity, and
   none of the block lifecycle applies to entities. →

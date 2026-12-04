@@ -298,6 +298,11 @@ children of the `HUD Cam` object (`TITLE BIT`, `AlignTopRight`, `AlignBottomRigh
 `TOOLTIPS` and a full-screen `FADE`), and the aligners put them back in the corners of
 whatever their camera's view currently is, every frame — so in perspective they cling to
 the edges of the picture whatever you do with the camera. Treat them as screen-space UI.
+`HUD Cam` has one more child, `Quad Big`: the planets' glow shafts (`MenuPlanetGlow`, additive,
+about 5000 × 6000 pixels, layer 19), so `Title CAm` draws it *with the logo*. Cut the logo or a
+corner menu out of the interface and the glow comes with it as a haze behind; hide the
+siblings, not just the backing plates (there are none: the logo is one alpha-blended quad,
+the corner items font `TextMesh`es and icon quads).
 The planets sit under `Mover/MAIN`; the scene's depth (about 4.3 units in front of the
 camera) is easiest found by raycasting down the orthographic view, since planets have
 colliders.
@@ -424,6 +429,11 @@ What the panels are made of:
   skins keep live colliders: wherever it sits off its usual place, a closed picker is invisible
   buttons that take world clicks (`SelectSkinButton.OnClicked` throws a NullReferenceException on
   each). Move a closed one's colliders away too, all but the tab.
+- **Send a button's collider away backwards, not sideways.** To stop a bar taking clicks
+  (a window drawn over it, say), its `BoxCollider.center` moved 100000 units up hid every
+  button's icon (`IconPivot/Icon`): the bars showed bare tiles, toggling as the mouse crossed
+  the window. Moved straight back along the HUD camera's ray to beyond its far plane, the
+  collider stays at its screen point, takes no mouse events, and the icons stay.
 - **A selected tool's red** is a `MaterialPropertyBlock` colour over a dark `sharedMaterial` on
   `<Tool>/BG` (which also holds the tool's collider): copy it with `GetPropertyBlock` to draw the
   same red elsewhere. A selected block's red (`<block>/BG`) and a selected category's black

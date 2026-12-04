@@ -18,10 +18,10 @@ bottom.
 - `31` A block or module does not appear, or appears as something else
 - `57` Saves and identity
 - `67` Lifecycle and global state
-- `86` Input and UI
-- `103` Rendering, physics, audio
-- `120` Publishing
-- `127` Working method
+- `91` Input and UI
+- `108` Rendering, physics, audio
+- `125` Publishing
+- `132` Working method
 
 ## 01-loader-and-blacklist.md
 
@@ -39,6 +39,8 @@ bottom.
 - `546` When a block does not appear
 - `573` `ModIO` is the mod.io SDK, not Besiege's file helper
 - `585` A game update switches every mod off
+- `601` Going around the mod loader: doorstop and Cecil, not BepInEx
+- `655` Unity 5.4's allocator crashes past five 4 GB address windows
 
 ## 02-blocks.md
 
@@ -56,15 +58,15 @@ bottom.
 - `354` The limits dial's little block is posed by `<LimitsDisplay>` alone
 - `394` How a machine save names a modded block
 - `460` Text in the world draws through everything, until you change its shader
-- `513` `MSlider` does not clamp, but loading does
-- `536` A block that previews itself needs a clock every block shares
-- `558` Values that only some settings can use
-- `571` A lamp block shadows itself, and `shadowNearPlane` is the way out
-- `611` The terrain does not take shadows from a light you add
-- `641` Making a block decoration: collider, visibility, mass
-- `673` `detectCollisions = false` makes a block nothing can be built on
-- `711` Bisect a block fault with an empty block
-- `728` A wheel is eight boxes, not a sphere or its mesh
+- `522` `MSlider` does not clamp, but loading does
+- `545` A block that previews itself needs a clock every block shares
+- `567` Values that only some settings can use
+- `580` A lamp block shadows itself, and `shadowNearPlane` is the way out
+- `620` The terrain does not take shadows from a light you add
+- `650` Making a block decoration: collider, visibility, mass
+- `682` `detectCollisions = false` makes a block nothing can be built on
+- `720` Bisect a block fault with an empty block
+- `737` A wheel is eight boxes, not a sphere or its mesh
 
 ## 03-keys-and-automation.md
 
@@ -132,8 +134,8 @@ bottom.
 - `100` 3. Strings and asset files
 - `143` 4. Taking art and audio out of the game
 - `163` 5. Make the mod tell you
-- `200` 6. Build checks, and how they quietly stop checking
-- `224` Things that bit, or nearly did
+- `214` 6. Build checks, and how they quietly stop checking
+- `238` Things that bit, or nearly did
 
 ## 07-audio.md
 
@@ -286,16 +288,17 @@ bottom.
 - `105` Finding Besiege's menus on screen
 - `159` Steering the game's mouse picking without moving the mouse
 - `184` A camera rendering to a texture gets no mouse events
-- `204` The player pauses when its window loses focus
-- `214` `UnityWebRequest` polling a local process keeps up with the frame rate
-- `230` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
-- `241` Re-aiming the game's thumbnail camera
-- `255` Recolouring a game particle system: start colour, not the material's tint
-- `273` The title screen is a 3D scene behind orthographic cameras
-- `307` Moving the toolbars' buttons yourself
-- `429` The game's own window dragging
-- `445` Where the mouse is read, for a mod outside the loader
-- `472` Checked
+- `204` A RenderTexture you copy into dies when the game goes fullscreen
+- `220` The player pauses when its window loses focus
+- `230` `UnityWebRequest` polling a local process keeps up with the frame rate
+- `246` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
+- `257` Re-aiming the game's thumbnail camera
+- `271` Recolouring a game particle system: start colour, not the material's tint
+- `289` The title screen is a 3D scene behind orthographic cameras
+- `328` Moving the toolbars' buttons yourself
+- `455` The game's own window dragging
+- `471` Where the mouse is read, for a mod outside the loader
+- `499` Checked
 
 ## 21-many-particles-and-gpgpu.md
 

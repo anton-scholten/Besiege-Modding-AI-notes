@@ -131,6 +131,15 @@ primitives it names, respecting the align-after flag (`meta & 0x4000`) and the 4
 alignment after every string and array. That's the whole trick, and it works for any
 asset bundle from this era of Unity, not just UI Factory's.
 
+**The game's own files have no type trees.** `level0`, `resources.assets` and the
+`sharedassets*.assets` of the player are SerializedFile version 15 written without them,
+so the generic reader above refuses them. For a handful of classes, hand-coding the
+Unity 5.4 layout is quick, and `tools/prefabs.py` does it for GameObject, Transform and
+the four colliders: the object table gives each object's class id, offset and size, and a
+`PPtr` is an int file id and a long path id. **The block prefabs are in `level0`.** That
+is how a wheel's colliders were read (see 02-blocks.md) where no decompile shows them,
+because they are serialised on the prefab, not made in code.
+
 ## 4. Taking art and audio out of the game
 
 If a mod wants to look or sound like Besiege, the material is already on the player's
@@ -187,6 +196,20 @@ into a level before it can be tested at all. On Linux that someone can be a scri
   is arriving at all.
 - **Watch `Player.log` for the mod's own "loaded" line** rather than sleeping: level load
   time varies by tens of seconds.
+- **Or skip the clicking: `Application.LoadLevel(name)`** from the mod, with a scene name
+  taken from `strings Besiege_Data/globalgamemanagers | grep '\.unity'` (`TITLE SCREEN`,
+  `BARREN EXPANSE`, `LEVELS/1`..., and **the level editor is `MasterSceneMultiplayer`**).
+  The load blocks one frame whole, so the gap between two `Update`s with
+  `Time.realtimeSinceStartup` across the scene change is its length. The level editor took
+  9.5 s on a fast machine (December 2026), the same with the mod idle and with glibc's
+  malloc tunables changed: that time is the game's, not a mod's to win back.
+- **The title's buttons load differently from `LoadLevel`.** The level editor's is
+  `StartLevelEditor` (a `ClickBehaviour`; call its `LoadLevel()`), the other starts are
+  `StartGameButton` (field `levelToLoad`, static `isLoadingLevel`). They load asynchronously
+  (`BesiegeEntryPoint.loadingLevel` set around `LoadSceneAsync`): about 1.2 s of fade with no
+  flag set, then about 10 s of loading with frames still coming. A mod waiting for "the frame
+  stalls" never sees this load; read those flags (and `Application.isLoadingLevel`) instead.
+  Press the real button when testing load behaviour; `LoadLevel` takes the other path.
 
 ## 6. Build checks, and how they quietly stop checking
 
