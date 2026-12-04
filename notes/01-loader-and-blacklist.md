@@ -597,3 +597,82 @@ Nothing in the mod is wrong and nothing it does runs: the mod loads, but
 `OnLoad` never fires and no console command exists. Re-enable it in the Mods menu
 (and restart if it needs `<LoadInTitleScreen />`). After a Steam update, check this
 first before debugging a mod that "stopped working"; grep `turning off`.
+
+## Going around the mod loader: doorstop and Cecil, not BepInEx
+
+A mod shipped outside the Workshop does not have to live inside the loader's blacklist.
+What works and what does not on Besiege 1.91 (Unity 5.4.0f3, Linux), tried December 2026
+for Besiege VR (`spikes/native/` there):
+
+- **BepInEx 5.4.23.6 does not start.** Its preloader dies in MonoMod on this Mono 2.0:
+  `NativeDetour..ctor` NullReferenceException, and with `ApplyRuntimePatches = false`
+  `DetourHelper.GetIdentifiable` the same; `HarmonyBackend = cecil` does not help. It
+  writes `preloader_<date>.log` in the game folder and nothing else; no
+  `BepInEx/LogOutput.log` appears, which looks like "not loaded at all". **No runtime
+  detours, so no Harmony**, on this game.
+- **UnityDoorstop itself works** (the one in BepInEx's Linux zip, 4.x): `LD_PRELOAD` via
+  its `run_bepinex.sh` with `target_assembly` pointed at your own DLL, whose
+  `Doorstop.Entrypoint.Start()` runs before any game assembly loads.
+- **Patch with Cecil and load from memory.** In `Start()`: read `UnityEngine.dll` and
+  `Assembly-CSharp.dll` from `Besiege_Data/Managed`, change them, `Write` to a
+  `MemoryStream`, `Assembly.Load(bytes)`. Unity 5.4 loads scripts into a child domain
+  ("Loading ... into Unity Child Domain" in Player.log) and still uses the patched images
+  there. Take references for the patch through Cecil from your own module, not
+  `typeof(...)`: reflecting on a type that uses UnityEngine loads the unpatched
+  `UnityEngine.dll` from disk first.
+- **Boot hook: `Input..cctor`.** `Application` and `MonoBehaviour` have no static
+  constructor in 5.4 (BepInEx's default entry point, `Application..cctor`, would never
+  run). `Input`'s runs from the first `InputManager.Awake`, on the main thread with a
+  scene loading, where creating a kept GameObject and adding your component works.
+- **Native plugins**: a `.so` in `Besiege_Data/Plugins/x86_64/` is found by `DllImport`,
+  and Unity calls its `UnityPluginLoad`. Do not call into the `IUnityInterfaces` it is
+  given with today's header: `GetInterface` for `IUnityGraphics` segfaulted 5.4.0f3. The
+  player renders on its own thread (`threaded=1`); in a `GL.IssuePluginEvent` callback
+  `glXGetCurrentContext()` is the game's GLX context and a `RenderTexture`'s
+  `GetNativeTexturePtr()` its GL texture name -- **but not for good**: the name changed
+  twice while the title screen loaded (1473 → 1607 → 317), with `IsCreated()` true all
+  along, and the plugin copying the old name got magenta and black. Ask for it every
+  frame and pass changes on.
+- The game's own mod loader keeps working beside all this; Workshop mods load as usual.
+- **What a mod loses outside the loader, and what stands in.** `ModConsole.RegisterCommand`
+  throws for an assembly no manifest lists ("called from an assembly not listed in the mod
+  manifest"); underneath it is `ModConsole`'s private static `consoleController`
+  (`BesiegeConsoleController`) and `ConsoleController`'s private
+  `RegisterCommand(string, CommandHandler, string)`, which reflection reaches once the
+  console exists (null at first; retry). `ModKeys` and the key-mapper UI only know keys a
+  manifest declares: keep your own key file and read `Input.GetKey*`. `ModIO` gives way to
+  plain `System.IO`. Besiege VR's are `VrConsole`, `VrKeys`, `VrSettings`.
+
+- **From Steam it works the same**, inside the `SteamLinuxRuntime_soldier` container
+  (doorstop's script, as launch option `.../run_x.sh %command%`, puts itself just before
+  the game in Steam's command line). But a native plugin only sees the container's
+  libraries plus the host's glibc and graphics stack: anything else it needs (Debian's
+  `libopenxr_loader.so.1` wants `libjsoncpp.so.26`) has to sit beside it and be found
+  through its `$ORIGIN` runpath. A library's *own* dependencies do not use the plugin's
+  runpath; list them in the plugin's dependencies first, so the soname is already loaded.
+  Check with `SteamLinuxRuntime_soldier/run -- ldd <plugin.so>`.
+
+## Unity 5.4's allocator crashes past five 4 GB address windows
+
+Unity 5.4.0f3's memory manager files every block it allocates under the **upper 32 bits of
+its address**, and has room for five such windows (the table is in the allocator object; the
+function is at `0x64a030` in Besiege 1.91's `Besiege.x86_64`). A block in a sixth window logs
+`Using memoryadresses from more that 16GB of memory` to Player.log and then carries on with
+index -1: SIGSEGV a few instructions later, under whatever `new` asked for it. The amount of
+memory does not matter, only how scattered it is. Unity's allocations are glibc `memalign`,
+so glibc's placement decides it: large blocks are separate `mmap`s, and each thread that
+allocates may get its own arena, both anywhere in the 47-bit space.
+
+A stock game stays inside five. A native plugin that brings its own threads, an OpenXR
+runtime client and a GL context (Besiege VR) spread it wider: the title screen ran, opening
+the level editor crashed. Fix, in the launch script before the game starts:
+
+```sh
+export GLIBC_TUNABLES="${GLIBC_TUNABLES:+$GLIBC_TUNABLES:}glibc.malloc.mmap_max=0:glibc.malloc.arena_max=1"
+```
+
+No mmap'd chunks and one arena: every `malloc` comes from the one contiguous `brk` heap,
+which sits low (one window). Measured with a level loaded: Unity's blocks all in the heap
+(about 1 GB), no warning, no crash. Other libraries' own `mmap`s are not Unity's and do not
+count. If this crash appears in a plain mod, look for something allocating from many
+threads, or for very large allocations.

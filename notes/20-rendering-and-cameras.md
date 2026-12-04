@@ -201,6 +201,22 @@ render draws nothing; mouse events read the mask outside rendering and still wor
 Measured: 61 → 95 fps at 4K for Besiege's HUD cameras. Remember the masks per camera and
 restore every one in `onPostRender`.
 
+## A RenderTexture you copy into dies when the game goes fullscreen
+
+Besiege applies its resolution setting once the title has loaded ("requesting fullscreen
+3840 x 2160" in Player.log). Unity then drops the GL texture of every RenderTexture:
+`IsCreated()` turns false and `GetNativeTexturePtr()` returns 0. A camera rendering into one
+recreates it on the spot, so an eye or interface texture you render into carries on, with a
+new native pointer. `Graphics.CopyTexture` does not: with such a texture as its destination it
+logs "Graphics.CopyTexture could not find destination GL texture object. Maybe it is a
+RenderTexture that is not created yet?" every call and copies nothing, so whatever was cut out
+into its own texture stayed black for the rest of the session. Before using a cached
+RenderTexture as a copy destination, `if (!rt.IsCreated()) rt.Create();`.
+
+A mod that comes up after that switch never sees it; Besiege VR hit it only once VR started
+before the title had settled. Anything that keeps a texture's native pointer must read it
+again each frame for the same reason.
+
 ## The player pauses when its window loses focus
 
 Observed, not read from the game: with another window focused, a mod polling every
@@ -444,15 +460,16 @@ viewer level, where they face, keep your own offset rather than feeding keys.
 
 ## Where the mouse is read, for a mod outside the loader
 
-These notes are about loader mods. A mod that goes around the loader (BepInEx and
-Harmony, shipped from outside the Workshop) can answer the mouse itself instead of
-moving the real one. A few facts decide how:
+These notes are about loader mods. A mod that goes around the loader (01, *Going around
+the mod loader*: doorstop and Cecil, since Harmony does not run on this Mono) can answer
+the mouse itself instead of moving the real one. A few facts decide how:
 
 - `Input.get_mousePosition` is managed: a wrapper over `INTERNAL_get_mousePosition`.
-  - It can be patched.
-  - It is short enough for Mono's JIT to inline into callers, which would then skip a
-    Harmony patch on the getter.
-  - Rewriting the call sites (a preloader patcher with Cecil) is the dependable way.
+  Rewrite its **call sites** with Cecil before the assemblies load: `call
+  Input::get_mousePosition` becomes `call YourInput::get_mousePosition`. Done and seen
+  working: 29 sites in Assembly-CSharp, 1 in UnityEngine's `SendMouseEvents`, which then
+  read through the replacement once a frame. A rewritten call site cannot be lost to
+  inlining, which a patch on the short getter could be.
 - Besiege reads it in 31 places directly and in 66 more through
   `InputManager.CursorPosition`. `Camera.ScreenPointToRay` has 36 call sites.
 - Unity's own readers in 5.4 are managed too, so they can be patched:
