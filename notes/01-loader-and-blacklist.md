@@ -222,6 +222,12 @@ not just the mod. Mods never unload once loaded, so mod without flag is still
 present on main menu after first level — for anything not specifically about the
 title screen, same result at none of the risk.
 
+When a mod has to be there from the start (a VR mod showing the title screen and its
+settings), make the lockout impossible rather than unlikely: `OnLoad` in one try/catch that
+logs and leaves the game untouched, and the per-frame `Update` the same, switching the
+feature off on the first exception instead of throwing every frame. A mod with no blocks
+then carries none of the costs below.
+
 ### A second cost: your blocks can turn into another mod's blocks
 
 **Symptom.** A block of yours, placed in the editor, shows another mod's mapper — its
@@ -344,6 +350,15 @@ this" as obvious implementation. TTS mod cannot load DECtalk, eSpeak, Festival o
 SAPI; anything that shape must be reimplemented in managed code or reached over
 network — and `UnityEngine.Networking.UnityWebRequest` is the one network API
 blacklist leaves alone, at cost of every player running a server.
+
+**The mod cannot start that server either** — `Process.Start` is in `System.Diagnostics`.
+Turn it round: the companion starts the game. Steam's per-game launch option
+`/path/to/companion %command%` runs it with the game's command line; it forks the game,
+works beside it, and exits with the game's code, so Steam's "running" state and Stop
+button still follow the game (forward `SIGTERM`). Steam's legacy runtime stub runs such a
+prefix on the host, not in a container, so host libraries load. The player sets it once
+by hand; a mod cannot. Besiege VR's helper does this (`helper/src/launch.*`); not yet
+watched through Steam end to end.
 
 Build-time check wants `MethodDefinition.IsPInvokeImpl` alongside namespace walk,
 else it passes an assembly the loader refuses.
@@ -566,3 +581,19 @@ Same shape as `Scrollbar`, which is one of Besiege's own type names and shadows
 `UnityEngine.UI.Scrollbar`. When a familiar name will not resolve, suspect a
 collision with something the game or one of its bundled SDKs already defines
 before suspecting a missing reference.
+
+## A game update switches every mod off
+
+When Besiege's version changes, the loader disables every installed mod on next
+start, one pair of lines each in `Player.log`:
+
+```
+[ModLoader] Game version changed detected, turning off Besiege VR
+[Mods] [Mod Maintenance] Detected a version change: Besiege VR (0.1.0 -> 0.1.0)
+```
+
+The version in brackets is the *mod's* own, unchanged — the trigger is the game's.
+Nothing in the mod is wrong and nothing it does runs: the mod loads, but
+`OnLoad` never fires and no console command exists. Re-enable it in the Mods menu
+(and restart if it needs `<LoadInTitleScreen />`). After a Steam update, check this
+first before debugging a mod that "stopped working"; grep `turning off`.

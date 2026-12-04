@@ -30,14 +30,15 @@ bottom.
 - `80` Where a mod may write
 - `178` Asking whether another mod is installed
 - `214` `<LoadInTitleScreen />` decides when the mod's code first runs
-- `276` The blacklist is a namespace prefix test, with carve-outs
-- `355` The compiler is Besiege's own, and it is ancient
-- `393` A short public type name of your own collides three ways
-- `430` Compiled DLL or ScriptAssembly: the difference that matters
-- `467` Module attributes: required unless defaulted
-- `506` `modid` on a module element is optional
-- `531` When a block does not appear
-- `558` `ModIO` is the mod.io SDK, not Besiege's file helper
+- `282` The blacklist is a namespace prefix test, with carve-outs
+- `370` The compiler is Besiege's own, and it is ancient
+- `408` A short public type name of your own collides three ways
+- `445` Compiled DLL or ScriptAssembly: the difference that matters
+- `482` Module attributes: required unless defaulted
+- `521` `modid` on a module element is optional
+- `546` When a block does not appear
+- `573` `ModIO` is the mod.io SDK, not Besiege's file helper
+- `585` A game update switches every mod off
 
 ## 02-blocks.md
 
@@ -63,6 +64,7 @@ bottom.
 - `641` Making a block decoration: collider, visibility, mass
 - `673` `detectCollisions = false` makes a block nothing can be built on
 - `711` Bisect a block fault with an empty block
+- `728` A wheel is eight boxes, not a sphere or its mesh
 
 ## 03-keys-and-automation.md
 
@@ -128,10 +130,10 @@ bottom.
 - `7` 1. Mono.Cecil against the game's assemblies
 - `80` 2. A throwaway compile
 - `100` 3. Strings and asset files
-- `134` 4. Taking art and audio out of the game
-- `154` 5. Make the mod tell you
-- `191` 6. Build checks, and how they quietly stop checking
-- `215` Things that bit, or nearly did
+- `143` 4. Taking art and audio out of the game
+- `163` 5. Make the mod tell you
+- `200` 6. Build checks, and how they quietly stop checking
+- `224` Things that bit, or nearly did
 
 ## 07-audio.md
 
@@ -279,17 +281,21 @@ bottom.
 
 - `7` Drawing to the window after `WaitForEndOfFrame` does nothing
 - `47` `Camera.Render` on the game's own cameras, then put them back
-- `66` The title screen is all orthographic
-- `82` Squeezing the game into part of the window
-- `96` Finding Besiege's menus on screen
-- `126` Steering the game's mouse picking without moving the mouse
-- `151` A camera rendering to a texture gets no mouse events
-- `171` The player pauses when its window loses focus
-- `181` `UnityWebRequest` polling a local process keeps up with the frame rate
-- `197` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
-- `208` Re-aiming the game's thumbnail camera
-- `222` Recolouring a game particle system: start colour, not the material's tint
-- `240` Checked
+- `75` The title screen is all orthographic
+- `91` Squeezing the game into part of the window
+- `105` Finding Besiege's menus on screen
+- `159` Steering the game's mouse picking without moving the mouse
+- `184` A camera rendering to a texture gets no mouse events
+- `204` The player pauses when its window loses focus
+- `214` `UnityWebRequest` polling a local process keeps up with the frame rate
+- `230` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
+- `241` Re-aiming the game's thumbnail camera
+- `255` Recolouring a game particle system: start colour, not the material's tint
+- `273` The title screen is a 3D scene behind orthographic cameras
+- `307` Moving the toolbars' buttons yourself
+- `429` The game's own window dragging
+- `445` Where the mouse is read, for a mod outside the loader
+- `472` Checked
 
 ## 21-many-particles-and-gpgpu.md
 

@@ -393,3 +393,11 @@ MouseOrbit::scrl
 MouseOrbit::zoomSmoothDelegate
 StatMaster::DisableCameraZoom
 InputManager::ZoomValue
+UIDrag
+UIDragExt
+DragWindow
+DragableUI
+DragableUIAlternative
+PanelDragBehavior
+MouseOrbit::wasdPosOffset
+InputManager::CursorPosition

@@ -113,6 +113,7 @@ orthographic `HUD Cam`. **Each menu is a direct child of `HUD`**; in the level e
 | `BottomBar` | the block bar |
 | `Snap left` | the Level Editor window |
 | `ZONE COMPLETE` | a banner — active, with renderers, **all the time** |
+| `RETURN_TO_MENU` | the pause menu (Escape): main menu, achievements, options, quit |
 
 and some fifty more, most inactive (`FileBrowserView`, `OptionsMenu`, `SKIN PACK
 WINDOW`, the warnings) or drawing nothing. A child's screen rectangle is the union of its
@@ -140,6 +141,20 @@ On the title screen the same windows are **scene roots**, not under `HUD` (there
 nor `HUD Cam`: `OptionsMenu` (`MainOptionsMenu`) and `Mod List` (`InternalModding.UI.ModListUI`,
 mesh UI despite the namespace: `MeshRenderer BG`, `UIScrollbar`, `DynamicText`). Find them
 by name with `GameObject.Find` (active objects only, so open ones) and a null parent.
+
+**The block mapper is one `HUD` child, too big to measure whole.** `BlockMapper.CurrentInstance`
+sits under a `HUD` child that also holds the mapper's off-window parts; measured whole it came out
+about twice the window's width (1464 px for an 875 px window at 4K). Measure the window by its
+tallest renderer named `Background` ([05](05-docking-a-window.md)), and walk up from
+`CurrentInstance` to its `HUD` child to know which child to leave out of a per-child scan.
+
+**Menus overlap in the window, and the one nearer the camera takes the click.** All of `HUD` is
+one orthographic camera; a click goes to the nearest collider under the mouse, not to the menu
+drawn on top. Anything you move towards the camera (lifted toolbar buttons, a fan of them) then
+steals clicks from a window that opens over it later (the pause menu, options, the mapper), even
+where the window is drawn on top. If the two can overlap, send the moved colliders away while the
+mouse is on the window. Likewise, cutting one menu's picture out of a render of all of them and
+pasting it back into a shared texture blanks whatever it overlaps: give each its own texture.
 
 ## Steering the game's mouse picking without moving the mouse
 
@@ -327,6 +342,12 @@ to be undone before the game looks again, and when the game looks matters:
 - **Much of it is eased from wherever it is** each frame. Leave a part moved and the game's
   easing starts from there; undo at the start of the next frame and it has already drifted.
   Undo at end of frame, after every camera (and any end-of-frame renders of your own).
+- **Undo a move by the step you made, not by "put back if untouched".** Restoring a part
+  only when it still sits where you left it skips parts the game moved in between (an eased
+  tooltip: set-on-ground's, reset-rotation's); a tip lifted 3 units towards the HUD camera
+  every frame and never put back was behind the camera within ten frames and never drew.
+  Lift each part once (a tip nested in buttons is found from each of them) and subtract the
+  same world step after the frame.
 - **Some of it is placed after `Camera.onPreCull`**, late in the frame: the info fold-out's
   `Keys`, `COM` and `Aero` are put back in screen coordinates where the bar was, and its
   backing `fold out/BG` is sized to end there. Move those inside `Camera.onPreRender` and put
@@ -383,7 +404,10 @@ What the panels are made of:
   (the small fuel barrel's) lay their stats out past the box's edge in the plain game too.
 - **The skin picker** (`SkinUIHolder`): its `OverlayButton` collider over the selected block is what
   a second click on the block hits to open it; keep it clickable whatever else of it is hidden.
-  One that has faded out stays active with see-through materials (`VrPanes.Transparent`).
+  One that has faded out stays active with see-through materials (`VrPanes.Transparent`), and its
+  skins keep live colliders: wherever it sits off its usual place, a closed picker is invisible
+  buttons that take world clicks (`SelectSkinButton.OnClicked` throws a NullReferenceException on
+  each). Move a closed one's colliders away too, all but the tab.
 - **A selected tool's red** is a `MaterialPropertyBlock` colour over a dark `sharedMaterial` on
   `<Tool>/BG` (which also holds the tool's collider): copy it with `GetPropertyBlock` to draw the
   same red elsewhere. A selected block's red (`<block>/BG`) and a selected category's black
@@ -394,7 +418,56 @@ What the panels are made of:
   HUD camera draws over them (0.8 was not enough); it stays in place on screen.
 - **The settings fold-out opens by growing from a flat strip at the top of the screen**; a rule
   that hides "wide strips at the edge" as bar background catches its labels mid-animation and
-  keeps them off. Decide such hiding afresh every frame, and never inside a fold-out.
+  keeps them off. Decide such hiding afresh every frame, and never inside a fold-out. Closed, that
+  strip is still drawn: a 2-pixel row of (5,5,12) along the screen's top, invisible over the sky,
+  a dark line wherever the bar is drawn over something else. Hide a renderer only while it is
+  such a hairline (4 px or less, on the edge).
+- **Tooltips sit in sub-buttons too.** Set-on-ground and reset-rotation are small buttons inside
+  the move and rotate tools, each with its own `Tooltip` child, which `Find("Tooltip")` on the
+  tool misses; it then counts as part of the tool and widens the bar's measured rectangle.
+
+## The game's own window dragging
+
+Besiege drags its windows with several behaviours, none of them shared: `UIDrag` (a
+`ClickBehaviour`; `UIDragExt` derives from it) and `DragWindow` on mesh windows such as the
+level editor's header, `DragableUI`, `DragableUIAlternative` and `PanelDragBehavior` (uGUI
+`IDragHandler`s) on canvas windows. A mod that places windows itself (Besiege VR crops each
+window by its rectangle) has to switch all of them off, or a drag by a header moves the window
+out from under it. `enabled = false` is enough: `ClickBehaviour.OnCursorOver`, which every
+`OnMouseOver` goes through, returns at once on a disabled behaviour, and uGUI sends no drag
+to a disabled handler. They are game types, so `Object.FindObjectsOfType<UIDrag>()` finds them
+directly; turn them back on when done.
+
+`MouseOrbit.WASD` moves the orbit point along the camera rotator's `forward` and `right`, pitch
+included (with `useNewCalculation`), in `wasdPosOffset` local to the offset's parent. To move a
+viewer level, where they face, keep your own offset rather than feeding keys.
+
+## Where the mouse is read, for a mod outside the loader
+
+These notes are about loader mods. A mod that goes around the loader (BepInEx and
+Harmony, shipped from outside the Workshop) can answer the mouse itself instead of
+moving the real one. A few facts decide how:
+
+- `Input.get_mousePosition` is managed: a wrapper over `INTERNAL_get_mousePosition`.
+  - It can be patched.
+  - It is short enough for Mono's JIT to inline into callers, which would then skip a
+    Harmony patch on the getter.
+  - Rewriting the call sites (a preloader patcher with Cecil) is the dependable way.
+- Besiege reads it in 31 places directly and in 66 more through
+  `InputManager.CursorPosition`. `Camera.ScreenPointToRay` has 36 call sites.
+- Unity's own readers in 5.4 are managed too, so they can be patched:
+  - `SendMouseEvents.DoSendMouseEvents`, the legacy `OnMouse*` dispatch, including its
+    `targetTexture` skip above;
+  - `PointerInputModule.GetMousePointerEventData`;
+  - `StandaloneInputModule.UpdateModule` / `ActivateModule`.
+- uGUI 5.4 has no `BaseInput` (added in later Unity), so there is no supported
+  override; it has to be patched.
+- The Linux player renders on a separate thread (`GfxDevice: creating device client;
+  threaded=1` in Player.log). A native plugin's GL work has to go through
+  `GL.IssuePluginEvent`, not a direct call from a script.
+
+Found with `./tools/peek.sh calls get_mousePosition` (add
+`-- <Managed>/UnityEngine.dll -- <Managed>/UnityEngine.UI.dll` for Unity's own).
 
 ## Checked
 
