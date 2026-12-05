@@ -226,11 +226,19 @@ over its picture.
 
 So rendering the main camera from anywhere else (a headset's eye, a second view) traces the
 outline of the game camera's view at the wrong place, and a mask changed during the frame (a
-redirected pick, above) leaves the buffer empty. Before your render: put the mask back, call
-`LateUpdate` once (with the camera's own target, or it remakes its textures at yours), swap your
-own two textures of your target's size into `renderTexture` / `extraRenderTexture`, give
+redirected pick, above) leaves the buffer empty. Before your render: put the mask back, swap your
+own two textures, **already at the camera's current pixel size**, into `renderTexture` /
+`extraRenderTexture`, then call `LateUpdate` (its command buffer now targets yours), give
 `outlineCamera` your pose and projection and render it into yours; render the main camera; put
 the game's textures back.
+
+`LateUpdate` never frees the pair it replaces. Called at a size other than the game's own call
+sees each frame (the game's textures in place, the camera at your target's size; the game's call
+at a changed viewport), the two calls remake two textures each, every frame, and the leak takes
+the player past its address windows within a minute ("Using memoryadresses from more that 16GB
+of memory", then gone). A camera with an empty viewport (rect 0) makes 0-size textures:
+`outlineCamera.Render()` then logs "RenderTexture.Create failed" every frame. The private
+`commandBuffer` set to null makes `LateUpdate` return at once; put it back before your own call.
 
 ## A camera rendering to a texture gets no mouse events
 

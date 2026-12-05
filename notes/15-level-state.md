@@ -178,6 +178,7 @@ automatic time scale too.
 The `get_SliderActive` getter (false on a multiplayer client) is not public: reflection.
 
 `DestructionBar` (the campaign's progress bar, `SingleInstanceFindOnly`) keeps
-`percent` and an eased `smoothPercentage`, both 0 to 100, and `currentVis` for whether the level
+`percent` and an eased `smoothPercentage`, both 0 to 100 (`smoothPercentage` moves only while
+its `percentBox` is active in the hierarchy, from 6; with the bar hidden ease `percent` yourself), and `currentVis` for whether the level
 shows it at all; the static `percentToWin` is where the win marker stands. `WinCondition`
 calls `SetProgress`. `SetVis` switches its renderers with `currentVis`; whether a level without progress keeps the object with it false is not checked.
