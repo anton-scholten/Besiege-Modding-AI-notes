@@ -139,6 +139,7 @@ bottom.
 - `214` 6. Build checks, and how they quietly stop checking
 - `238` Things that bit, or nearly did
 - `287` Searching the scene costs milliseconds, and `SingleInstanceFindOnly` searches every call
+- `304` Garbage is a hitch: Unity 5.4's collector stops the game 10-15 ms
 
 ## 07-audio.md
 

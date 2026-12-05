@@ -301,6 +301,32 @@ Walking a component's type names (`GetType().ToString()`, the way round the blac
 `Type.Name`) allocates a string per call: done for every toolbar button every frame it was most of a
 millisecond. Behaviours on an object rarely change, so cache the answer by `GetInstanceID()`.
 
+## Garbage is a hitch: Unity 5.4's collector stops the game 10-15 ms
+
+Besiege's Mono uses the Boehm collector, stop-the-world and not generational. Each run stopped
+the game 10-15 ms (measured in a level, Linux), and a mod allocating 0.4 MB a frame set one off
+more than once a second: invisible on a monitor at 60 fps, a stutter in a headset. Measure with
+`System.GC.CollectionCount(0)` per frame and `GC.GetTotalMemory(false)` before and after a
+section (cheap enough to leave in a profiling build). What made the garbage, in order of size:
+
+- **`Object.name` allocates a new string on every read** (it is copied out of native memory).
+  A walk comparing names, or `name.Contains` in a parent loop, makes a string per node per frame.
+  Keep names by `GetInstanceID()` in a dictionary, forgotten every few seconds and on a scene
+  change in case something is renamed. `name.ToLower()` doubles it.
+- **`Transform.Find`-style recursive walks by name** over a big hierarchy (the block bar holds
+  every block): keep the found transform, re-check it is still alive and under the parent
+  (`IsChildOf`), and search again only when it is gone, or on a timer when it was never found.
+- **`foreach (Transform child in t)`** creates an enumerator object per loop; on recursive walks
+  that is one per node. `for (int i = 0; i < t.childCount; i++) t.GetChild(i)` does the same
+  without, in the same order (Unity's enumerator indexes the same way).
+- **`GetComponentsInChildren<T>()` returns a fresh array**; the overload
+  `GetComponentsInChildren<T>(bool includeInactive, List<T> result)` exists in 5.4 and fills a
+  list you keep.
+- **Log text built before the check that drops it** (`Note(r, "measured " + rect)` when `Note`
+  returns early for all but one call in a thousand): pass the parts, format when logging.
+- `Material.HasProperty(string)`/`GetColor(string)`: use `Shader.PropertyToID` once and the int
+  overloads.
+
 The win screen is `HUD/ZONE COMPLETE` (`WinScreen`, public `Visible`), present and active in every
 level with a full-screen backdrop (`BG`) and its parts switched off until a win: a mod that drops
 full-screen overlays (as invisible) drops it too.
