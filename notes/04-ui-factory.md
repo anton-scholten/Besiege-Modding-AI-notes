@@ -27,6 +27,25 @@ So a standalone panel can't reuse the machinery and can't sample the real colour
 Reproducing the look by hand gets close and no closer — usual result is a panel of
 the wrong shade, never quite as transparent as the game's.
 
+**Outside the loader, the options window takes a tab.** `MainOptionsMenu` (the options window,
+title and pause menu alike) builds its pages from data: `OptionsCategory` lists of
+`BoolOption`, `ValueOption` and `StringEnumOption`, drawn with its own sliders and arrows. An
+option with `mod = true` and `NameLocID` 0 shows its `name` as plain text, a category with
+`NameLocID` -1 has no heading, and a `StringEnumOption` wants `optionLocIDs` as long as its
+`options` (only the length is read). A fifth tab is a copy of the CONTROLS tab button (made
+while inactive, its `Localisation` components destroyed before it wakes) moved one step right,
+plus a fifth entry in the private `tabData` array and in public `tabs`; its click calls the
+private `OpenMenu` with the private `OptionsTab` enum cast from 4. Reflection on private members
+is what the loader forbids; Besiege VR runs outside it.
+
+**`UIButton` clicks come from its own raycast in `LateUpdate`.** Besiege's `UIButton` /
+`SimpleUIButton` (the options tabs, the mod list's buttons) do not take Unity's mouse messages;
+`SendMessage("OnMouseDown")` does nothing. To press one from code, invoke the private
+`_InvokeOnClick`; its `Click` event is public. `UIScrollbar` (the mod list's) exposes
+`camUsed`, `contentParent`, `contentMask` and `SetPct`; `contentSize` and
+`relativeScrollerPosPct` are protected. Drag-scrolling a list is `SetPct` by the world delta over
+`contentSize` minus the mask's height.
+
 ## What UI Factory is
 
 [UI Factory 3](https://gitlab.com/dagriefaa/ui-factory-3) (Workshop item

@@ -348,3 +348,15 @@ mesh upload however many lines there are. Refill its segment list and call
   only work out the lines on what it moves.
 
 Besiege 5.4.0f3, September 2026: Node Editor's `WireMesh`, seen drawing in game.
+
+## Turning an overlay canvas into a camera canvas changes what moves it
+
+Rendering Besiege's uGUI somewhere else (into a texture, for VR) means switching its
+`ScreenSpaceOverlay` canvases to `ScreenSpaceCamera`. Layout survives, but code that moves a
+child in world units does not: on an overlay canvas a world unit is a pixel, on a camera canvas
+about a hundredth of one. The credits (`CreditsNewController`) scroll with
+`Translate(0, scrollSpeed * dt, 0, Space.Self)` and stop when the last line passes the canvas's
+top, so converted they ran out in a second and the title came back. Scale such speeds by the
+canvas's world units per pixel (`lossyScale.y / scaleFactor`) while it is converted, and put them
+back with it. Look for `Translate` and raw `position` arithmetic in anything under a canvas you
+convert.

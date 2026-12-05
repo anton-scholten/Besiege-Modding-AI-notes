@@ -351,6 +351,14 @@ SAPI; anything that shape must be reimplemented in managed code or reached over
 network — and `UnityEngine.Networking.UnityWebRequest` is the one network API
 blacklist leaves alone, at cost of every player running a server.
 
+**And it cannot reach most of the internet.** Unity 5.4's `UnityWebRequest` fails the TLS
+handshake with GitHub ("Unable to complete SSL connection"): its TLS is too old for today's
+servers. Plain HTTP to your own machine works; an HTTPS API does not. Besiege VR, outside the
+loader, fetches through the system's libcurl from its native plugin instead, and two things
+there cost something: the game binary exports `Curl_*` symbols of its own, so `dlopen` libcurl
+with `RTLD_DEEPBIND` or its internals bind to the game's; and the game's Mono has neither
+`MonoPosixHelper` nor zlib, so a download to unpack must be an uncompressed tar.
+
 **The mod cannot start that server either** — `Process.Start` is in `System.Diagnostics`.
 Turn it round: the companion starts the game. Steam's per-game launch option
 `/path/to/companion %command%` runs it with the game's command line; it forks the game,
@@ -624,6 +632,19 @@ for Besiege VR (`spikes/native/` there):
   constructor in 5.4 (BepInEx's default entry point, `Application..cctor`, would never
   run). `Input`'s runs from the first `InputManager.Awake`, on the main thread with a
   scene loading, where creating a kept GameObject and adding your component works.
+- **An internal call has no body to patch.** `Application.OpenURL(string)` is
+  `InternalCall` (Cecil: `IsInternalCall`, `HasBody` false), so nothing can be inserted
+  into it. What works: add a second `InternalCall` method of the same name with one more
+  parameter (`OpenURL(string, bool)`, same attributes), give the original a managed body
+  (`call YourHook(url)`, then `ldarg.0; ldc.i4.0; call` the new one) and clear its
+  `InternalCall` flag. Mono binds an internal call by `Namespace.Class::Method` when no
+  signature was registered, and Unity registers none, so the overload reaches the same
+  native function, which ignores the extra argument (x86-64: an unused register). Tried for
+  Besiege VR's "link opened in your browser" notice: the browser still opens. The game's
+  own callers of `OpenURL` (Assembly-CSharp): `OpenURLOnClick(OnlyOnce)`, `ClickableURL`,
+  `CanvasURL`, the workshop/mod.io and missing-skins links. Folders and photos open through
+  `System.Diagnostics.Process.Start` instead (`FileBrowserController`, `SaveInformationPanel`,
+  `ModIO.OpenFolderInFileBrowser`).
 - **Native plugins**: a `.so` in `Besiege_Data/Plugins/x86_64/` is found by `DllImport`,
   and Unity calls its `UnityPluginLoad`. Do not call into the `IUnityInterfaces` it is
   given with today's header: `GetInterface` for `IUnityGraphics` segfaulted 5.4.0f3. The
@@ -676,3 +697,19 @@ which sits low (one window). Measured with a level loaded: Unity's blocks all in
 (about 1 GB), no warning, no crash. Other libraries' own `mmap`s are not Unity's and do not
 count. If this crash appears in a plain mod, look for something allocating from many
 threads, or for very large allocations.
+
+## What the game starts inherits the launch script
+
+Everything a launch script exports for the game (`LD_PRELOAD=libdoorstop.so`, the
+`DOORSTOP_*` variables, `GLIBC_TUNABLES`, the game folder and an empty entry, the working
+directory, at the front of `LD_LIBRARY_PATH`) is also in every process the game starts. That is
+more than it looks: SteamVR's OpenXR client, loaded into the game, starts `vrserver`,
+`vrmonitor`, `vrcompositor` and `vrwebhelper` itself when it finds no server running (an
+instance created while the old server is shutting down is enough), and their output then lands
+in the game's stderr. Those SteamVR processes ran with doorstop preloaded and every allocation
+from one brk heap, and `vrserver` crashed as it quit (breakpad dump in `/tmp/dumps`; its
+`/proc/<pid>/environ` in the dump shows the game's variables, its parent the game's
+pressure-vessel). glibc, ld.so and doorstop read these once, at the start of the process, so a
+native plugin can take them back out of its environment (`unsetenv`, and rewrite `LD_PRELOAD`
+keeping Steam's overlay) as soon as it loads; the game keeps the settings, children no longer
+get them. Mono's `Environment.SetEnvironmentVariable` would do the same from C#.

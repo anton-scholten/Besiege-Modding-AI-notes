@@ -451,3 +451,11 @@ it `false` on everything but the key, leaving the mapper as a key binder.
 Besiege reads the flag while *building* the mapper's rows, so a change lands next
 time the mapper opens, not while it's up. If the panel is a soft dependency,
 everything must go back if the panel fails — else the block can't be set at all.
+
+## Starting the game from a shell needs Steam's app id
+
+Launched outside Steam (a test script, a wrapper run by hand), Besiege logs "Steam is not
+initialized" and carries on: the title works, but the level editor never loads (a
+NullReferenceException in `BesiegeEntryPoint.InvokeEntryPointHandler`). Set
+`SteamAppId=346010 SteamGameId=346010` in the environment, as Steam itself does, with the
+Steam client running.

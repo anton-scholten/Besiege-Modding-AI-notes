@@ -148,6 +148,32 @@ about twice the window's width (1464 px for an 875 px window at 4K). Measure the
 tallest renderer named `Background` ([05](05-docking-a-window.md)), and walk up from
 `CurrentInstance` to its `HUD` child to know which child to leave out of a per-child scan.
 
+**A hovered button is 1.4 times its size.** `ScaleOnMouseOver` (on most of the title's and
+menus' buttons) scales `objToScale` by `sizeScaler` (1.4) while the mouse is on it and back to a
+private `startScale`. Measured as it stands, a window changes size as the pointer crosses its
+buttons. Shrink each such renderer's bounds about the scaled transform's pivot by rest / now
+(`startScale` read by reflection) and leave the transform alone: setting it back to rest for
+the measure and restoring it in the same frame crashed the player in Unity's transform code
+during the level editor's load, twice.
+
+**A masked list measures as everything in it.** The title's mod list draws its rows with
+`Custom/Stencil/*` shaders, clipped by a `UIMask` renderer (shader `Custom/Stencil/Mask`); the
+rows' bounds run far below the window and grew it as the list scrolled. Count a stencil-shaded
+renderer only inside the union of the mask renderers' rectangles.
+
+**`DestroyConfirm` is the "clear your machine?" question** (the bin in the tools bar,
+`BinButton`): a `HUD` child, inactive until asked, `BG` with a click-catching collider and a
+`BLUR`, ✓/✗ as `BinActualButton`s. Its two lines of text are named `TooltipText`: code that
+treats anything called "Tooltip" as a tip takes the question's text for tips.
+
+**Tips are put where they fit the monitor, not the screen's edge.** The level editor's window
+(`Snap left`) sits at the left edge and its tips open to the left of the button, so "RESET
+ROTATION" starts about 120 px off screen and is cut on the monitor too. A tip drawn on its own
+can be moved onto the screen for that render (through the orthographic `HUD Cam`; the uGUI
+camera, perspective, sees layer 13 as well and moved it three times too far) and put back.
+The settings fold-out (`Settings (Fold Out)`) likewise reaches 140 px above the top: clip
+measured rectangles to the screen before mapping pointer positions onto them.
+
 **Menus overlap in the window, and the one nearer the camera takes the click.** All of `HUD` is
 one orthographic camera; a click goes to the nearest collider under the mouse, not to the menu
 drawn on top. Anything you move towards the camera (lifted toolbar buttons, a fan of them) then
@@ -316,6 +342,70 @@ for levels, where Besiege raycasts with its own masks — makes the title unclic
 the mask; whatever the camera then draws in its corner gets painted over anyway.
 `ScrollToZoom` can change a title camera's `orthographicSize`.
 
+**The flat sky is two kinds of renderer**: `STARS BG` (texture `Starfield`) and the
+`Bg GlowPlanet*` glows (`Particles/Additive`), seven in all; hide them for a sky of your own.
+The expansions' worlds (SKY PLATEAU, SANDBOX, BARREN EXPANSE, `SandboxButtonMover`) are under
+`Mover/SANDBOXES`, beside `Mover/MAIN`, inactive until the statue (`Mover/MAIN/SANDBOXES`) is
+clicked; then `Mover` turns the view to them.
+
+**A world's islands are scenes of their own** (`LevelSelect`, `LevelSelect2`..`4`,
+`LevelSelectWater`; the planet's continents are `IslandController`s loading them). There the
+camera is `CamRotate/Main Camera`, orthographic size 32, **pitched 28° down** (rot 28.2, 351.7,
+0); taken whole as a viewpoint, the islands tilt forward. Under `HUD Cam` (layer 13):
+`KingdomName` (the isle's name, banner and ruler), `BackArrow`, the objectives counter, and one
+`<LEVEL> TT` per level ("COTTAGE TT", "WINDMILL TT"...) — the level's name, number and
+objectives, shown while the pointer is on that level's island.
+
+**A level on the islands is picked by its island's flat top only.** Each level (`MAP 2/LEVELS/
+<name>`, e.g. "Trial Rise") is a Rigidbody with `LoadALevel`, `IndividualProvinceController`,
+`HighlightOnMouseOver` and `Tooltip`; its only collider is the island's top ("Green", a
+MeshCollider under `islandLowPoly1_old`). The castle, flags and figures on it have none. Seen from
+Besiege's camera, straight down 28°, that top is under everything drawn; seen from anywhere lower,
+rays through the buildings miss it and pick the island behind. Trigger `BoxCollider`s parented
+under the level's Rigidbody fix it, one on each mesh's own transform sized to its mesh bounds (one
+box round the whole island was mostly air: on Tolbrynd a long prop and the near levels' towers
+took the clicks meant for the levels behind them): SendMouseEvents sends to the hit's
+Rigidbody's GameObject, and Besiege leaves `Physics.queriesHitTriggers` on. The `TT` names are not
+the object names (Trial Rise's tip is "Marksman's Pass"). Take the box down into the top of the
+rock pillar too (`islandLowPoly1_old/default`): from a headset the pillar's top edge is where
+people point.
+
+**Measuring a menu by its renderers: skip zero-size bounds.** An empty DynamicText (the level
+title's `r_title_3` when there is no third line) has bounds of zero size at a point far off the
+screen (y = -2160 px). Clipped to the screen it still stretches the union to the screen's edge.
+Particle systems in a menu (the level title's dust, 14 m in front) mislead the same way.
+
+**A resolution below the screen's is stretched, not windowed.** Fullscreen at 2560 × 1440 on a
+3840 × 2160 screen, Unity 5.4 on Linux kept a screen-sized X window and rendered into a 2560 ×
+1440 framebuffer; `Screen.width` and `Input.mousePosition` are in those pixels, the X pointer
+in the window's. Anything that injects mouse events (XTest) or reads the X pointer has to scale
+by window size / `Screen` size, or clicks land at that ratio of their place.
+
+**The title's other click targets are smaller than what they draw.** The expansions
+(`Mover/MAIN/DLCS/SPACE DLC`, `WATER DLC`, each `SandboxToggleButton` with a Rigidbody) take the
+mouse on a SphereCollider at their origin, and the water world is drawn metres away from it. The
+multiverse's black hole (`black hole 3`, a `StartGameButton` to the multiplayer scene) has a
+SphereCollider far smaller than its swirl. A trigger box round each one's mesh renderers, under its
+Rigidbody, makes what is seen clickable. `GameObject.Find("black hole 3")` returned null in the
+running title; finding it through its `LookAtCamera` component worked.
+
+**`LookAtCamera` turns +Z at a camera chosen once.** `Start` takes `AddPiece.mainCam` if there is an
+`AddPiece`, else `Camera.main`; `Update` calls `transform.LookAt(cam)` (or, with `lookAtPlane`, at
+the point on the camera's forward plane). Billboards built from it, like the black hole's three
+quads at different depths, come apart into separate planes seen from any other place: turn the
+object to the new viewer for that render and put it back.
+
+**The planet turns by torque.** `PlanetRotateMouse` (on the title's `Mover/MAIN/Planet collider`,
+and on the islands' `CamRotate`, the camera's parent) adds torque `(MouseY, -MouseX, 0) × speed ×
+smoothDeltaTime × 125 × sensitivity / 100` to its Rigidbody in FixedUpdate while the rotate-camera
+key (right mouse) is held, plus a small constant torque, so the islands' camera drifts by itself.
+Setting the Rigidbody's angular velocity spins it the same way; its angular drag stops it.
+
+**What a planet or continent is shows from `HUD Cam/TOOLTIPS`.** One child per thing (`IPSILON
+TOOLTIP`: name and "Conquered", `SANDBOX Tooltip`, locked ones), always active; the `Tooltip` on
+the hovered object (its `tooltipParent`) switches that child's renderers on and fades them.
+Measure it by its enabled renderers.
+
 **`HUD Cam` has full-screen colliders**: `BLUR` (25×12) and `CanvasBackCollider` (50×22),
 flat boxes 3.8 units in front of it. SendMouseEvents walks the screen cameras in depth order
 and keeps the hit of the *last* one that has one, so `HUD Cam` (depth 1.16) wins over `Main
@@ -342,6 +432,23 @@ the other worlds round the planet; moving `Orbit` moves their colliders with the
 covers the whole screen; measure the window without it. The title's ACHIEVEMENTS button is
 `OpenAchievementsList : ClickBehaviour`, which acts on `OnClickReleased` (not `OnMouseUp`), and
 calls `GameGrind.AchievementUIList.TogglePanel()`.
+
+## The move, rotate and scale handles size themselves from `Camera.main`
+
+The level editor's and the machine tools' gizmos carry `ScaleRelativeToCamera`: every
+LateUpdate their scale becomes the private `initialScale` × the distance from `Camera.main`'s
+plane × `objectScale` × fov / 41. Render from anywhere else (a headset's eye, a second camera) and
+they are sized for the wrong viewpoint; rescale them after LateUpdate from your own camera's plane.
+They are drawn by `Main Camera/3D Hud Cam` (layer 23, perspective, clear flags Nothing) after the
+main camera. The main camera renders deferred, so on the monitor its depth never reaches the back
+buffer and the handles show through blocks; rendering both into your own texture keeps that depth,
+and the handles disappear inside whatever they belong to. Clear depth for `3D Hud Cam`'s render.
+
+`UnityEngine.SendMouseEvents.DoSendMouseEvents` is managed code in UnityEngine.dll: per screen
+camera whose `pixelRect` holds the mouse, `ScreenPointToRay`, a distance of
+`|(far − near) / ray.direction.z|` (the world z, not the camera's), `RaycastTry` with
+`cullingMask & eventMask`; the last camera in depth order with a hit wins. Its private static
+`m_LastHit` (`HitInfo { GameObject target; Camera camera }`) says what it hit last frame.
 
 ## Moving the toolbars' buttons yourself
 
