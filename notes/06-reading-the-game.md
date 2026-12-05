@@ -283,3 +283,24 @@ make it optional" beats "missing attribute".
 - **Reflection, for a look at the game's types, runs offline** in the same host that runs the tests
   (`Assembly.LoadFrom` on `Assembly-CSharp.dll`, then `GetTypes`/`GetFields`): the field's `IsPublic` says
   whether a mod can name it at all, which a decompiler dump does not make obvious.
+
+## Searching the scene costs milliseconds, and `SingleInstanceFindOnly` searches every call
+
+`Object.FindObjectsOfType<T>()` (and `FindObjectOfType<T>()`) for a **script** type walks every
+MonoBehaviour in the scene: measured 3-7 ms in a campaign level and up to 30 ms on a world's islands
+(Unity 5.4, Linux). Native types (`Canvas`, `Renderer`, `Camera`) are much cheaper. A search on a
+timer, "only twice a second", is a hitch twice a second, which a flat game hides and a headset does
+not. Search when something changed (a scene loaded, a window opened), cache what you find, and
+re-check the cached objects for null rather than searching again.
+
+`SingleInstanceFindOnly<T>.Instance` (the base of `WinScreen`, `DestructionBar` and others) runs
+`FindObjectOfType<T>()` on **every call while no instance exists**: read every frame in a scene
+without one (the title, the islands) it cost 5 ms a frame. Look it up yourself, once per scene.
+
+Walking a component's type names (`GetType().ToString()`, the way round the blacklisted
+`Type.Name`) allocates a string per call: done for every toolbar button every frame it was most of a
+millisecond. Behaviours on an object rarely change, so cache the answer by `GetInstanceID()`.
+
+The win screen is `HUD/ZONE COMPLETE` (`WinScreen`, public `Visible`), present and active in every
+level with a full-screen backdrop (`BG`) and its parts switched off until a win: a mod that drops
+full-screen overlays (as invisible) drops it too.

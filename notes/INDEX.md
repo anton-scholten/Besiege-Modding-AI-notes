@@ -138,6 +138,7 @@ bottom.
 - `163` 5. Make the mod tell you
 - `214` 6. Build checks, and how they quietly stop checking
 - `238` Things that bit, or nearly did
+- `287` Searching the scene costs milliseconds, and `SingleInstanceFindOnly` searches every call
 
 ## 07-audio.md
 
