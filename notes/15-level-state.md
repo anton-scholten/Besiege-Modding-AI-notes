@@ -160,3 +160,24 @@ surface a mod builds in chunks — reads as tall as its highest point everywhere
 `hitHighObject` (turns away) for what is higher; with `canJump` off neither check runs and it walks into the
 surface as a slope. Raising `slopeClimbingSpeed` to help it up made it fast enough to die hitting the next
 rise.
+
+## The time scale and the progress bar, from outside
+
+The time slider is two objects: `TimeSlider.Instance` (plain C#, the value) and
+`TimeSliderView.Instance` (the tile). Set it the way the game's own knob does:
+`TimeSliderView.SetAuto(false, false)` (automatic time scale off; this writes the player's
+config, as the knob does), then `TimeSliderView.SetPercentage(scale)`, `scale` 0 to 2 for 0 to
+200 %. That call returns at once while the view's private `autoModeActive` is **false**, which
+is only while its own knob is being dragged; the name reads the other way round. Set it true
+first if you have been touching it.
+
+Read the value as `TimeSlider.Instance.percentagey * 2`. `delegateTimeScale` is the scale in
+force and stays 1 while building, whatever the slider shows. Reading it every frame follows the
+automatic time scale too.
+
+The `get_SliderActive` getter (false on a multiplayer client) is not public: reflection.
+
+`DestructionBar` (the campaign's progress bar, `SingleInstanceFindOnly`) keeps
+`percent` and an eased `smoothPercentage`, both 0 to 100, and `currentVis` for whether the level
+shows it at all; the static `percentToWin` is where the win marker stands. `WinCondition`
+calls `SetProgress`. `SetVis` switches its renderers with `currentVis`; whether a level without progress keeps the object with it false is not checked.
