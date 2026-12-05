@@ -390,14 +390,28 @@ objectives, shown while the pointer is on that level's island.
 `HighlightOnMouseOver` and `Tooltip`; its only collider is the island's top ("Green", a
 MeshCollider under `islandLowPoly1_old`). The castle, flags and figures on it have none. Seen from
 Besiege's camera, straight down 28°, that top is under everything drawn; seen from anywhere lower,
-rays through the buildings miss it and pick the island behind. Trigger `BoxCollider`s parented
-under the level's Rigidbody fix it, one on each mesh's own transform sized to its mesh bounds (one
-box round the whole island was mostly air: on Tolbrynd a long prop and the near levels' towers
-took the clicks meant for the levels behind them): SendMouseEvents sends to the hit's
-Rigidbody's GameObject, and Besiege leaves `Physics.queriesHitTriggers` on. The `TT` names are not
-the object names (Trial Rise's tip is "Marksman's Pass"). Take the box down into the top of the
-rock pillar too (`islandLowPoly1_old/default`): from a headset the pillar's top edge is where
-people point.
+rays through the buildings miss it and pick the island behind. One trigger `BoxCollider` per level,
+parented under the level's Rigidbody, fixes it: as wide as the top's collider bounds, from a
+little below it (the rock pillar's rim, where people point from a headset) up to the highest mesh
+whose middle stands over the top (leave out planes wider than the island and particle
+renderers). Boxes round each mesh, and before that one box round island, pillar and every
+neighbouring prop, reached over the levels behind and took their clicks. SendMouseEvents sends to
+the hit's Rigidbody's GameObject, and Besiege leaves `Physics.queriesHitTriggers` on. The `TT`
+names are not the object names (Trial Rise's tip is "Marksman's Pass").
+
+**SendMouseEvents casts only as far as the camera's `farClipPlane` property**, whatever
+projection you set. A viewpoint stood back behind the camera (a headset's, a third-person one)
+needs the far plane raised for the pick as well as for the render, or the far levels are beyond
+the ray.
+
+**The islands' sea is a plane about a kilometre across** (`Floor`; material `Water 1` on Ipsilon
+and Tolbrynd, the world's own on Valfross and Krolmar, shader `Custom/Reflective/Bump Rim`), at
+y −6.4. Besiege looks down on it; seen level, its edge is a line well below the horizon. A copy
+under it with the same mesh and materials, a dozen times as wide, runs it to the horizon if the
+far plane reaches. Krolmar's `Main Camera` carries a 1.2 km `FOG SPHERE` (Standard, grey) and a
+`Fog Volume Dark` (`Hidden/FogVolume`, 900 units) that the game's 146-unit far plane keeps out of
+sight; push the far plane out and they fill the sky. Krolmar's `KingdomName/TITLE` picture
+(`Particles/Alpha Blended`) has a translucent grey background, up to 0.26 bright over black.
 
 **Measuring a menu by its renderers: skip zero-size bounds.** An empty DynamicText (the level
 title's `r_title_3` when there is no third line) has bounds of zero size at a point far off the

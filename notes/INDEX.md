@@ -301,11 +301,11 @@ bottom.
 - `308` Re-aiming the game's thumbnail camera
 - `322` Recolouring a game particle system: start colour, not the material's tint
 - `340` The title screen is a 3D scene behind orthographic cameras
-- `465` The move, rotate and scale handles size themselves from `Camera.main`
-- `482` Moving the toolbars' buttons yourself
-- `617` The game's own window dragging
-- `633` Where the mouse is read, for a mod outside the loader
-- `661` Checked
+- `479` The move, rotate and scale handles size themselves from `Camera.main`
+- `496` Moving the toolbars' buttons yourself
+- `631` The game's own window dragging
+- `647` Where the mouse is read, for a mod outside the loader
+- `675` Checked
 
 ## 21-many-particles-and-gpgpu.md
 
