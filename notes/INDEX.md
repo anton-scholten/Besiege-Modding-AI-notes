@@ -292,19 +292,20 @@ bottom.
 - `91` Squeezing the game into part of the window
 - `105` Finding Besiege's menus on screen
 - `185` Steering the game's mouse picking without moving the mouse
-- `210` A camera rendering to a texture gets no mouse events
-- `230` A RenderTexture you copy into dies when the game goes fullscreen
-- `246` The player pauses when its window loses focus
-- `256` `UnityWebRequest` polling a local process keeps up with the frame rate
-- `272` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
-- `283` Re-aiming the game's thumbnail camera
-- `297` Recolouring a game particle system: start colour, not the material's tint
-- `315` The title screen is a 3D scene behind orthographic cameras
-- `436` The move, rotate and scale handles size themselves from `Camera.main`
-- `453` Moving the toolbars' buttons yourself
-- `588` The game's own window dragging
-- `604` Where the mouse is read, for a mod outside the loader
-- `632` Checked
+- `213` The block outline is a second render from `Camera.main`'s view
+- `235` A camera rendering to a texture gets no mouse events
+- `255` A RenderTexture you copy into dies when the game goes fullscreen
+- `271` The player pauses when its window loses focus
+- `281` `UnityWebRequest` polling a local process keeps up with the frame rate
+- `297` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
+- `308` Re-aiming the game's thumbnail camera
+- `322` Recolouring a game particle system: start colour, not the material's tint
+- `340` The title screen is a 3D scene behind orthographic cameras
+- `465` The move, rotate and scale handles size themselves from `Camera.main`
+- `482` Moving the toolbars' buttons yourself
+- `617` The game's own window dragging
+- `633` Where the mouse is read, for a mod outside the loader
+- `661` Checked
 
 ## 21-many-particles-and-gpgpu.md
 

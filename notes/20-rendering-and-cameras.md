@@ -196,7 +196,10 @@ on a known pixel (from outside, or by the player) can aim all of the game's pick
 any ray, without touching the transform `MouseOrbit` drives, by giving the camera a small
 viewport around that pixel, a narrow projection and the view matrix of the ray. Set
 `cullingMask = 0` while it is aimed so it draws nothing, and put mask and matrices back
-before anything renders from that camera for real.
+before anything renders from that camera for real. **Zero the main camera's mask only.** The
+move, rotate and scale handles are `TransformTool : ClickBehaviour` on `3D Hud Cam`'s layer,
+picked by Unity's mouse events, which raycast with each camera's culling mask: with every
+camera's mask zeroed the picks above worked and no handle could be grabbed.
 
 **The ray starts on the camera's `nearClipPlane` property**, not on the near plane of
 the overridden projection. With Besiege's main camera at 1.54 the picked ray began 1.54
@@ -206,6 +209,28 @@ ray's origin.
 Nothing in Besiege resets those matrices each frame, with one exception:
 `MouseOrbit.ApplyApproxOrthographic` / `ClearApproxOrthographic` set and reset the main
 camera's projection for its approximate-orthographic view.
+
+## The block outline is a second render from `Camera.main`'s view
+
+The hovered and selected blocks' outline (and level objects', `EntityVisualController`) is
+cakeslice's `OutlineEffect` on the main camera, on by default (`StatMaster.outlineBlocks`,
+`showOutline`). `BlockVisualController.SetHighlighted` calls `UpdateOutline(2)`, which enables
+the block's `cakeslice.Outline`s; `OutlineEffect.ToggleOutline` counts them and enables the
+effect only while there is one. Its `LateUpdate` (public) remakes `renderTexture` and
+`extraRenderTexture` (public; `RenderTextureFormat.Default`, depth 16) whenever their size is not
+`sourceCamera.pixelWidth × pixelHeight`, copies the source camera onto its own `Outline Camera`
+(a disabled child of it: `CopyFrom`, clear to black, mask 0), rebuilds a command buffer drawing
+every outline whose layer is **in the source camera's culling mask**, and renders that camera
+into `renderTexture`. The main camera's `OnRenderImage` then traces the edges of that texture
+over its picture.
+
+So rendering the main camera from anywhere else (a headset's eye, a second view) traces the
+outline of the game camera's view at the wrong place, and a mask changed during the frame (a
+redirected pick, above) leaves the buffer empty. Before your render: put the mask back, call
+`LateUpdate` once (with the camera's own target, or it remakes its textures at yours), swap your
+own two textures of your target's size into `renderTexture` / `extraRenderTexture`, give
+`outlineCamera` your pose and projection and render it into yours; render the main camera; put
+the game's textures back.
 
 ## A camera rendering to a texture gets no mouse events
 
@@ -329,7 +354,11 @@ about 5000 × 6000 pixels, layer 19), so `Title CAm` draws it *with the logo*. C
 corner menu out of the interface and the glow comes with it as a haze behind; hide the
 siblings, not just the backing plates (there are none: the logo is one alpha-blended quad,
 the corner items font `TextMesh`es and icon quads).
-The planets sit under `Mover/MAIN`; the scene's depth (about 4.3 units in front of the
+The planets sit under `Mover/MAIN`. What spins when the player drags with the right button is
+the `PlanetRotateMouse` there whose `Rigidbody` is not kinematic (torque, its own drag stops it;
+set `angularVelocity` to spin it yourself): find it by that type, `MAIN.Find("Planet collider")`
+gave null. Its children (the level editor's moon, the multiverse) turn with it; the sandboxes'
+statue and `DLCS` are `MAIN`'s children and stand still. The scene's depth (about 4.3 units in front of the
 camera) is easiest found by raycasting down the orthographic view, since planets have
 colliders.
 
