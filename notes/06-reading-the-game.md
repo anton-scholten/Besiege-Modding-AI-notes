@@ -307,7 +307,9 @@ Besiege's Mono uses the Boehm collector, stop-the-world and not generational. Ea
 the game 10-15 ms (measured in a level, Linux), and a mod allocating 0.4 MB a frame set one off
 more than once a second: invisible on a monitor at 60 fps, a stutter in a headset. Measure with
 `System.GC.CollectionCount(0)` per frame and `GC.GetTotalMemory(false)` before and after a
-section (cheap enough to leave in a profiling build). What made the garbage, in order of size:
+section. Keep the heap reads out of normal profiling: read at every one of ~60 marks a frame,
+the game crashed about one level load in five (a SIGSEGV in Unity's own loop, Besiege VR, 5 in ~22
+runs; none in 21 without them). The cause is not proven, but ask for them apart. What made the garbage, in order of size:
 
 - **`Object.name` allocates a new string on every read** (it is copied out of native memory).
   A walk comparing names, or `name.Contains` in a parent loop, makes a string per node per frame.

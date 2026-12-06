@@ -182,3 +182,25 @@ The `get_SliderActive` getter (false on a multiplayer client) is not public: ref
 its `percentBox` is active in the hierarchy, from 6; with the bar hidden ease `percent` yourself), and `currentVis` for whether the level
 shows it at all; the static `percentToWin` is where the win marker stands. `WinCondition`
 calls `SetProgress`. `SetVis` switches its renderers with `currentVis`; whether a level without progress keeps the object with it false is not checked.
+
+## Winning a level from code, and what the win screen is made of
+
+`WinCondition.Update` (single player) wins while the simulation runs and the **static**
+`WinCondition.currentObjsCompleted` has reached the instance's `objectiveObjectCount`, with
+bounding on, no god tools used, gravity never off and not a sandbox. It then calls its private
+`ShowWinScreen`, which plays the whole sequence: stamp, figures lerping in, buttons. So a test
+can win any campaign level with no machine: start the simulation, then set
+`currentObjsCompleted` every frame (stopping the simulation zeroes it). Start it with
+`PlayButton.OnClicked()` (it invokes `ClickBehaviour.OnActivation`); `PlayButton.Play()` only swaps
+the button's icon and starts nothing. Calling `ShowWinScreen` or setting `WinScreen.Visible`
+yourself shows the parts where they were left, unanimated, the figures above the screen.
+
+The screen (`HUD/ZONE COMPLETE`), top to bottom as Besiege lays it out: `TRIUMPH BARS/TOP
+TRIUMPHANT` (the figures bar: `OLD` holds "time taken" and "blocks used", `NEW` the multiplayer
+histograms, kept above the screen), `SINGLEPLAYER CONTROLLER/STAMP FANFARE/vis` (the stamp with
+the objective icons), `STAMP FANFARE/Zone Conquered` with `LeftSymbol`/`RightSymbol`, then
+`TRIUMPH BARS/BOTTOM TRIUMPHANT`: "SUCCESS!" with banner flags (`FlagL`, `FlagR`) in the middle
+and `WinScreen.returnToMenuGO` and `nextLevelGO` at its two ends (`AlignLeft`, `AlignRight`).
+"SUCCESS!" belongs to the bottom bar, not the stamp. The trumpets and flags at the screen's
+sides are `FLAGS/LEFT` and `FLAGS/RIGHT` (`AlignUI`). Texts there keep their transform scale
+(`LocalisationChild` puts it back); size them through `TextMesh.characterSize`.

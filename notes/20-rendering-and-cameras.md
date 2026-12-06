@@ -44,6 +44,38 @@ measured.
 final transform by then — just not to draw to the window. Render into textures there,
 draw them from the compositor camera next frame.
 
+**Drawing into a render texture there does work.** Set `RenderTexture.active` to a texture of
+your own after `WaitForEndOfFrame`, then `GL.PushMatrix`, `GL.LoadPixelMatrix()`,
+`Graphics.DrawTexture` through the BlitCopy material as above: the pixels land, the same way up
+as on the window. So a picture that something else consumes at once (a native plugin's render
+event, `GL.IssuePluginEvent` with that texture still active) can be finished and handed over in
+the same frame, and the monitor gets it from the compositor camera a frame later. Besiege VR
+did this to take a game frame off the headset's latency.
+
+## A frame cap, or any sleep between frames, makes the next frame slower
+
+`Application.targetFrameRate`, and any other wait that sleeps (a condition variable in a native
+plugin), let the main thread's core go idle for the rest of the frame. On an Intel desktop
+(i5-8600K, intel_pstate powersave) a few milliseconds idle reaches C8-C10, which flush the
+caches, and the frame after runs cold: every section of the frame took longer, a camera render
+2.5 ms instead of 1.6, and about two frames a second ran 1.5-3 times their length, on the CPU the
+whole time (`/proc/thread-self/schedstat`: running, not queued). Uncapped, or capped far above
+what the game needs, the same frames were fast. Waiting by spinning (`pause` in a loop) held a
+steady 90 fps with almost no long frames; sleeping until 2 ms before the deadline and spinning
+after brought most of the long frames back. Costs half a core. Matters to anything that must hit
+a frame deadline (a VR headset); a desktop game at 60 fps hides it.
+
+How to see it: read the main thread's `/proc/thread-self/schedstat` (ns on a CPU, ns waiting for
+one) at the start and end of a section. Running for nearly all of a long section means the CPU
+itself was slow or the driver spun; blocked time means a real wait.
+
+Timing the player's GL calls from outside: an `LD_PRELOAD` that defines `glXSwapBuffers` is never
+called. The player looks GL up with `dlsym` on libGL's handle, so the preload has to define
+`dlsym` too (get the real one with `dlvsym(RTLD_NEXT, "dlsym", "GLIBC_2.34")`, falling back to
+`"GLIBC_2.2.5"`) and hand back its own `glXSwapBuffers` and `glXGetProcAddress(ARB)`. Log to a
+file: what the preload writes to stderr did not appear in the launch's output. The swap itself
+was cheap (0.27 ms on average through Xwayland, NVIDIA).
+
 ## `Camera.Render` on the game's own cameras, then put them back
 
 Copying a camera (`CopyFrom`) does not copy its image effects, and the main camera
@@ -582,6 +614,14 @@ to be undone before the game looks again, and when the game looks matters:
   draw time, from where the game has them then. For a block's tooltip, take its block from the
   mouse (the block whose rectangle contains it) and its arrow (`<tip>/Arrow`, tip at its lower
   edge) rather than from where the game put the tooltip.
+- **What you place in `Camera.onPreRender` is placed again by every render that frame**, your own
+  `Camera.Render()` calls included, from whatever the scene is then. A block's tooltip placed
+  afresh in a later render of the same frame (the bar half put back by then) landed up and to the
+  left of where the first render had put it, and a picture cropped by the first measure cut its
+  name off. Keep the first placement of the frame and put the object there in the later renders.
+- **A turned object's screen rectangle from `Renderer.bounds` is its world AABB projected**: a card
+  turned 25° measured half again its own size, all of it empty corners. Measure things upright
+  if what you crop by is that rectangle.
 - **The HUD camera** is orthographic, near 0.3, far 50; the interface sits about 28 units in front
   of it. A panel brought about 12 units nearer drew over the blocks' 3D models; brought to within
   a unit of the near plane it vanished.
@@ -682,7 +722,8 @@ Found with `./tools/peek.sh calls get_mousePosition` (add
 
 ## Checked
 
-Besiege 5.4.0f3, Linux, September 2026. The `WaitForEndOfFrame` failure, the
+Besiege 5.4.0f3, Linux, September 2026 (drawing into a render texture after
+`WaitForEndOfFrame`, and the sleep cost, December 2026). The `WaitForEndOfFrame` failure, the
 `OnPostRender` compositor, the title-screen inventory, the nested panel, the focus pause
 and the polling rate are measured; `Camera.Render` image correctness in levels and mouse
 hit-testing in the nested view are not yet.
