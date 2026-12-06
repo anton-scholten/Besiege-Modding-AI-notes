@@ -360,3 +360,24 @@ top, so converted they ran out in a second and the title came back. Scale such s
 canvas's world units per pixel (`lossyScale.y / scaleFactor`) while it is converted, and put them
 back with it. Look for `Translate` and raw `position` arithmetic in anything under a canvas you
 convert.
+
+## A uGUI object under the pointer switches off Besiege's world hover
+
+`HighlightOnMouseOver.OnMouseEnter` lights its object only if `UIMask.InsideMask(mask, position)`
+holds, and that returns false outright while `EventSystem.current.IsPointerOverGameObject()` is
+true, whatever the mask. The levels on a world's islands light this way, and the same gate stands
+in front of anything else using `UIMask`. So a uGUI object under the mouse (yours or the game's,
+visible or not, a full-screen transparent `Image` included) quietly stops the 3D hover beneath it.
+
+The likely trap (fits what was seen; not yet proved by a log of the stuck state) is what the uGUI
+answer is based on. `StandaloneInputModule` looks at the pointer again
+only when the mouse moves, and X sends no motion for a move to where the pointer already is. Code
+that drives the mouse (a VR pointer, an automation tool) and parks it on the same pixel across a
+scene load leaves the event system with the old scene's "over a uGUI object", and no hover works
+until the mouse leaves that pixel and comes back. Move it a pixel off for a few frames after a
+load and whenever you take the mouse over. Unity's own `OnMouse*` hits are not affected:
+`SendMouseEvents` raycasts every frame, moved or not, so `m_LastHit` can show the right object
+while the highlight stays off.
+
+Besiege 5.4.0f3, December 2026: Besiege VR's world pointer on the islands; levels took neither
+hover nor click until the ray had crossed a menu.

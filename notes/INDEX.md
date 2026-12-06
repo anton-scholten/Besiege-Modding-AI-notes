@@ -175,6 +175,7 @@ bottom.
 - `313` Scene names tell you where the player is
 - `331` Hundreds of lines: one `MaskableGraphic` mesh, not an `Image` each
 - `352` Turning an overlay canvas into a camera canvas changes what moves it
+- `364` A uGUI object under the pointer switches off Besiege's world hover
 
 ## 10-resources-and-publishing.md
 
