@@ -332,3 +332,22 @@ runs; none in 21 without them). The cause is not proven, but ask for them apart.
 The win screen is `HUD/ZONE COMPLETE` (`WinScreen`, public `Visible`), present and active in every
 level with a full-screen backdrop (`BG`) and its parts switched off until a win: a mod that drops
 full-screen overlays (as invisible) drops it too.
+
+## An unassigned `Quaternion` is (0,0,0,0), and it fails quietly
+
+A `Quaternion` field that is never assigned is all zeros, not identity. Multiplying a vector
+by it gives the vector back, so code using it as a rest rotation looks right while nothing
+turns; `Quaternion.Angle` against it reads 180 whatever the rotation. Besiege VR's title
+system kept its orbits still while the planet spun because the rest pose was never stored.
+A log of `Quaternion.Angle(now, rest)` stuck at 180 is the tell. Initialise rest rotations
+where they are declared, `= Quaternion.identity`, or assert them when used.
+
+## Turning a game's physics body: velocity, and mind its centre of mass
+
+A non-kinematic body with interpolation on (the title's `PlanetRotateMouse` planets) mostly
+puts back a rotation written to its transform: the next physics step and the interpolation
+take it from the body. Set `angularVelocity` instead, as the game's own drag does. The body
+turns about its centre of mass, which for a mesh of uneven parts is not where it is drawn
+round: Besiege's title planet swung towards the camera and back when tipped. Set
+`centerOfMass` (local) to the drawn middle while turning it, and put the old value back when
+done, since the game's own spin then turns about the new point too.

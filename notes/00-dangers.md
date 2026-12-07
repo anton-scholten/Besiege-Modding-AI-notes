@@ -119,6 +119,10 @@ Section names, not line numbers, because line numbers rot: find one with
 - **`OnAudioFilterRead` runs after the 3D stage, on the audio thread**; the master volume
   slider does not reach a block's `AudioSource`. →
   07 *`OnAudioFilterRead` runs* after the source's 3D stage; 07 *The audio thread*
+- **An unassigned `Quaternion` field is (0,0,0,0)**: it leaves vectors alone and reads 180
+  degrees from everything. A game body turned by transform is put back by physics; by
+  `angularVelocity` it turns about its centre of mass, not its drawn middle. →
+  06 *An unassigned `Quaternion`*; 06 *Turning a game's physics body*
 - **Drawing after `WaitForEndOfFrame` does nothing.** →
   20 *Drawing to the window after `WaitForEndOfFrame` does nothing*
 

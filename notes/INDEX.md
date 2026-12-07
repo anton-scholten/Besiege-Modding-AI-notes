@@ -20,8 +20,8 @@ bottom.
 - `67` Lifecycle and global state
 - `91` Input and UI
 - `108` Rendering, physics, audio
-- `125` Publishing
-- `132` Working method
+- `129` Publishing
+- `136` Working method
 
 ## 01-loader-and-blacklist.md
 
@@ -140,6 +140,8 @@ bottom.
 - `238` Things that bit, or nearly did
 - `287` Searching the scene costs milliseconds, and `SingleInstanceFindOnly` searches every call
 - `304` Garbage is a hitch: Unity 5.4's collector stops the game 10-15 ms
+- `336` An unassigned `Quaternion` is (0,0,0,0), and it fails quietly
+- `345` Turning a game's physics body: velocity, and mind its centre of mass
 
 ## 07-audio.md
 
