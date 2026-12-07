@@ -20,8 +20,8 @@ bottom.
 - `67` Lifecycle and global state
 - `91` Input and UI
 - `108` Rendering, physics, audio
-- `129` Publishing
-- `136` Working method
+- `132` Publishing
+- `139` Working method
 
 ## 01-loader-and-blacklist.md
 
@@ -299,20 +299,21 @@ bottom.
 - `123` Squeezing the game into part of the window
 - `137` Finding Besiege's menus on screen
 - `217` Steering the game's mouse picking without moving the mouse
-- `245` The block outline is a second render from `Camera.main`'s view
-- `275` A camera rendering to a texture gets no mouse events
-- `295` A RenderTexture you copy into dies when the game goes fullscreen
-- `311` The player pauses when its window loses focus
-- `321` `UnityWebRequest` polling a local process keeps up with the frame rate
-- `337` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
-- `348` Re-aiming the game's thumbnail camera
-- `362` Recolouring a game particle system: start colour, not the material's tint
-- `380` The title screen is a 3D scene behind orthographic cameras
-- `519` The move, rotate and scale handles size themselves from `Camera.main`
-- `536` Moving the toolbars' buttons yourself
-- `679` The game's own window dragging
-- `695` Where the mouse is read, for a mod outside the loader
-- `723` Checked
+- `245` Dragging the move and turn handles with a redirected pick
+- `267` The block outline is a second render from `Camera.main`'s view
+- `297` A camera rendering to a texture gets no mouse events
+- `317` A RenderTexture you copy into dies when the game goes fullscreen
+- `333` The player pauses when its window loses focus
+- `343` `UnityWebRequest` polling a local process keeps up with the frame rate
+- `359` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
+- `370` Re-aiming the game's thumbnail camera
+- `384` Recolouring a game particle system: start colour, not the material's tint
+- `402` The title screen is a 3D scene behind orthographic cameras
+- `557` The move, rotate and scale handles size themselves from `Camera.main`
+- `574` Moving the toolbars' buttons yourself
+- `717` The game's own window dragging
+- `733` Where the mouse is read, for a mod outside the loader
+- `761` Checked
 
 ## 21-many-particles-and-gpgpu.md
 

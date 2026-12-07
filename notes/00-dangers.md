@@ -123,6 +123,9 @@ Section names, not line numbers, because line numbers rot: find one with
   degrees from everything. A game body turned by transform is put back by physics; by
   `angularVelocity` it turns about its centre of mass, not its drawn middle. →
   06 *An unassigned `Quaternion`*; 06 *Turning a game's physics body*
+- **A redirected pick does not drag the handles**: they move only when the cursor pixel
+  changes, on a plane facing `Camera.main`'s transform, and turn by mouse travel. →
+  20 *Dragging the move and turn handles with a redirected pick*
 - **Drawing after `WaitForEndOfFrame` does nothing.** →
   20 *Drawing to the window after `WaitForEndOfFrame` does nothing*
 

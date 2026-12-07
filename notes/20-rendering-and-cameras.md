@@ -242,6 +242,28 @@ Nothing in Besiege resets those matrices each frame, with one exception:
 `MouseOrbit.ApplyApproxOrthographic` / `ClearApproxOrthographic` set and reset the main
 camera's projection for its approximate-orthographic view.
 
+## Dragging the move and turn handles with a redirected pick
+
+The handles' drag is not a pick per frame. `TransformTool.OnClickDrag` (public, from
+`ClickBehaviour.LateUpdate`) returns unless `InputManager.CursorPosition()` differs from its
+private `lastMove`, so with the mouse parked on one pixel the drag runs only when the mouse
+happens to move, and then all at once. Moving (`CastMouseRay`): the picked ray meets a plane
+through the handle (`movePosition`) whose normal is **`Camera.main.transform.forward`** — the
+transform, not the overridden matrices — and the hit, less the grab's `clickOffset`, is projected
+on the axis. A ray from anywhere but the game camera can meet that plane almost edge-on, and a
+small turn throws the block metres. Turning (`GizmoDragRotate`): the angle is
+`Input.GetAxis("Mouse X"/"Mouse Y")` · `dragAxis` · 10, the mouse's travel, not the ray's.
+
+A mod steering the pick can drive the drag itself: find the held handle as what the mouse went
+down on (`SendMouseEvents.m_MouseDownHit[i].target`, private, cheap; the handles are not under the
+`ScaleRelativeToCamera` gizmos), check its private `wasClicked`, and with the pick aimed set
+`lastMove` off the cursor and call `OnClickDrag` yourself — for a move with the camera's transform
+turned for the call to face your ray and `clickOffset` taken again with it (the translate tools
+declare their own private `GetMouseOffset`; look it up on the instance's type); for a turn after
+adding your own angle with the public `RotateGizmoAround` and to the private `deltaAngle`. The
+game's own call that frame then sees no cursor move and returns. Mirroring is a click
+(`UseDragTool` false). The level editor's `Entity*Tool`s are the same `TransformTool`.
+
 ## The block outline is a second render from `Camera.main`'s view
 
 The hovered and selected blocks' outline (and level objects', `EntityVisualController`) is
@@ -476,7 +498,23 @@ running title; finding it through its `LookAtCamera` component worked.
 `AddPiece`, else `Camera.main`; `Update` calls `transform.LookAt(cam)` (or, with `lookAtPlane`, at
 the point on the camera's forward plane). Billboards built from it, like the black hole's three
 quads at different depths, come apart into separate planes seen from any other place: turn the
-object to the new viewer for that render and put it back.
+object to the new viewer for that render and put it back. A billboard offset from what it lights
+does not survive a new viewer either: the Broken Beyond's sun glow (`SPACE DLC/Sun/Quad`) sits 0.8
+units behind the sun along the flat camera's line, so from anywhere else it stands off the sun. Put it
+on the line from the new viewer through the sun, at the same depth behind it, and face it to the viewer.
+
+**The expansions' title worlds are gone when not owned.** `SPACE DLC` and `WATER DLC` carry
+`BesiegeDlc.DestroyOnMissingDlc`. Anything that collects the title's worlds must take whichever are
+there; code that needed both found none for a player without them. Look them up once a scene, not
+every frame while they are missing.
+
+**The level prefabs are in memory on the title.** The boot scene's assets are loaded before the title:
+`Resources.FindObjectsOfTypeAll<GameObject>()` finds `SheepV2` (parent `Animals`, `scene.IsValid()`
+false) with its mesh at `sheep/Vis` (material `SheepBody`, texture `SheepNew`). Copy the mesh and a
+`new Material(...)` onto a fresh object rather than instantiating the prefab, which brings its AI,
+Rigidbody, sounds and fire. Its texture is not readable: `Graphics.Blit` it into a temporary
+RenderTexture and `ReadPixels` that into a new `Texture2D` to recolour it (the light unsaturated
+pixels are the wool).
 
 **The planet turns by torque.** `PlanetRotateMouse` (on the title's `Mover/MAIN/Planet collider`,
 and on the islands' `CamRotate`, the camera's parent) adds torque `(MouseY, -MouseX, 0) × speed ×
