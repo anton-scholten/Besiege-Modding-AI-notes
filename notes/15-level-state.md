@@ -204,3 +204,20 @@ and `WinScreen.returnToMenuGO` and `nextLevelGO` at its two ends (`AlignLeft`, `
 "SUCCESS!" belongs to the bottom bar, not the stamp. The trumpets and flags at the screen's
 sides are `FLAGS/LEFT` and `FLAGS/RIGHT` (`AlignUI`). Texts there keep their transform scale
 (`LocalisationChild` puts it back); size them through `TextMesh.characterSize`.
+
+"Time taken" and its value (`OLD/TIME TAKEN`, `OLD/r_TIME TAKEN Number`) share one local y: label
+anchored `MiddleRight`, value `MiddleCenter`, side by side. Stacked one under the other is a layout
+you make, not one you keep by moving their bar. The bar slides down into view at every win, from
+above the screen, so whatever moves the screen's parts each frame meets moving parents. Undo your
+own moves in the part's **local** space (`localPosition` after the move, minus the local delta):
+compared in world space while the parent slides, the check fails, the move stays, and the next
+frame takes it for the game's own place and moves again from there; the figures ran off to
+millions of pixels within a few wins. And undo exactly what you changed: a text enlarged through
+`characterSize` and then "unscaled" by dividing its transform scale came back a third the size,
+again at every win. Test with more than one win in a row: the first one hides all of this.
+
+The challenge icons under the stamp (`STAMP FANFARE/vis/Objectives/No Damage`,
+`Vanilla+NoWorkshop`, plus an `Achievement collider` parked at x 1000) each carry a `BoxCollider`
+and Besiege's `Tooltip`; their pop-ups are siblings, not children: `Objectives/Tooltip (1..3)`, each
+`TooltipBG` and `TooltipText*` TextMeshes, renderers off until the icon is hovered. Moving an icon
+leaves its pop-up behind; move the `Tooltip (n)` with it.
