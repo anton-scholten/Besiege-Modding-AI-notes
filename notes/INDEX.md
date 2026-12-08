@@ -20,8 +20,8 @@ bottom.
 - `67` Lifecycle and global state
 - `91` Input and UI
 - `108` Rendering, physics, audio
-- `132` Publishing
-- `139` Working method
+- `136` Publishing
+- `143` Working method
 
 ## 01-loader-and-blacklist.md
 
@@ -313,7 +313,9 @@ bottom.
 - `574` Moving the toolbars' buttons yourself
 - `717` The game's own window dragging
 - `733` Where the mouse is read, for a mod outside the loader
-- `761` Checked
+- `761` The skin picker, and a block icon's skin
+- `778` Reading collider or renderer bounds while a level loads crashes the player
+- `786` Checked
 
 ## 21-many-particles-and-gpgpu.md
 

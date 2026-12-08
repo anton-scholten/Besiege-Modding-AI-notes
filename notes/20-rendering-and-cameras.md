@@ -758,6 +758,31 @@ the mouse itself instead of moving the real one. A few facts decide how:
 Found with `./tools/peek.sh calls get_mousePosition` (add
 `-- <Managed>/UnityEngine.dll -- <Managed>/UnityEngine.UI.dll` for Unity's own).
 
+## The skin picker, and a block icon's skin
+
+The block bar's skin picker (`SkinUIHolder`: `OverlayButton`, then `SkinSelectorUI` with a
+`PrefabVisualUI`) stays active when closed and only fades out. Whether it is open is its public
+`PrefabVisualUI.collapsed`; read that rather than measuring what it draws, which goes wrong the moment
+anything else hides renderers for a render. It closes itself in `LateUpdate` on any left click while
+none of its `UIHoverArea`s has the mouse (`MouseOver()`, set by OnMouseEnter/Exit) — so a moved panel
+whose colliders did not move with it closes on the click meant for a skin. Each skin is a
+`SelectSkinButton` (a `ClickBehaviour`, clicked on the press) whose `OnClicked` sets
+`ReferenceMaster.ActiveSkin`; skins "2" and "3" of the official set are empty slots.
+
+The bar's own icon follows the skin: `BlockButtonControl.SetMesh` swaps `myMeshFilter`'s mesh and
+`SetMaterialFromSkin` puts the skin's texture in a **MaterialPropertyBlock**, not the material. A copy
+of the icon's mesh and `sharedMaterials` shows the default skin; copy the property block too
+(`GetPropertyBlock` / `SetPropertyBlock`), and copy again when the mesh or the block's `_MainTex`
+changes.
+
+## Reading collider or renderer bounds while a level loads crashes the player
+
+`Collider.bounds` over the HUD's buttons, read every two seconds from `Update` for a trace, crashed
+the player natively (SIGSEGV in Mono's runtime) twice in five runs, both right after the level's
+cameras came up; with the read held off until 5 s after `Application.isLoadingLevel` and friends
+cleared, none did in eight more. The same reads from camera callbacks had crashed during a load
+before. Hold any per-frame or periodic bounds query off while a scene loads.
+
 ## Checked
 
 Besiege 5.4.0f3, Linux, September 2026 (drawing into a render texture after
