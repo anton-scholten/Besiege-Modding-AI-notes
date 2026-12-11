@@ -38,6 +38,17 @@ plus a fifth entry in the private `tabData` array and in public `tabs`; its clic
 private `OpenMenu` with the private `OptionsTab` enum cast from 4. Reflection on private members
 is what the loader forbids; Besiege VR runs outside it.
 
+**An options page has no button type, but a one-shot `StringEnumOption` serves as one.** Its
+widget (`EnumNormalWidget`) calls `setFunc` and then redraws from `getFunc` on every click of the
+label or an arrow, so options `{"RESET", "DONE"}` with `setFunc(1)` doing the action and `getFunc`
+answering whether it was done read as a button that confirms itself. Subclass it to return false
+from `ShowReset()`: that hides the option's own reset arrow, and the page's "reset all"
+(`OnResetAll`) calls `Reset()` only on options that show one, so it never fires the action.
+The widget writes the value in capitals and dims (never hides) the arrows; to show text as written
+and no arrows, find its `EnumNormalWidget` (protected `enumOption` is your option), switch off
+`prevBtn` and `nextBtn` and set `optionText` through `ReferenceMaster.SetDynamicText` (by
+reflection: `DynamicText` is in an assembly a mod does not reference) whenever the value changes.
+
 **`UIButton` clicks come from its own raycast in `LateUpdate`.** Besiege's `UIButton` /
 `SimpleUIButton` (the options tabs, the mod list's buttons) do not take Unity's mouse messages;
 `SendMessage("OnMouseDown")` does nothing. To press one from code, invoke the private

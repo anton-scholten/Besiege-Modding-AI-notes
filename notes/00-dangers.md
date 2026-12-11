@@ -11,7 +11,8 @@ Section names, not line numbers, because line numbers rot: find one with
 
 - **The blacklist refuses the whole assembly over one reference** — `System.IO`,
   `System.Reflection`, `System.Xml`, `System.Diagnostics`, `System.Net`, `Mono.*` and more.
-  `GetType().Name` is a `System.Reflection` call. →
+  `GetType().Name` is a `System.Reflection` call. Since v1.91 (2026-12) also `System.Environment`
+  (bar `NewLine`, `ProcessorCount`), `Activator.CreateInstance`, `AppDomain`. →
   01 *The blacklist is a namespace prefix test*
 - **The compiler is C# 4 and any `enum` declaration segfaults it.** Global-namespace
   `Slider`, `Scrollbar`, `LOD`, `Particle` shadow Unity's. →
@@ -128,8 +129,6 @@ Section names, not line numbers, because line numbers rot: find one with
   20 *Dragging the move and turn handles with a redirected pick*
 - **Drawing after `WaitForEndOfFrame` does nothing.** →
   20 *Drawing to the window after `WaitForEndOfFrame` does nothing*
-- **Collider or renderer bounds read while a level loads crashed the player natively.** →
-  20 *Reading collider or renderer bounds while a level loads*
 - **A block icon's skin texture is in a MaterialPropertyBlock**; a copy of its materials shows the
   default skin. → 20 *The skin picker, and a block icon's skin*
 

@@ -147,3 +147,19 @@ lobby already has people in it.
 `StatMaster.isMP`, `isHosting` and `isClient` are public statics, and are how most of the
 game's own code branches. A mod that must behave differently as host and client reads them
 rather than inferring from the player list.
+
+## Player name labels face the game camera, every LateUpdate
+
+`PlayerLabel` (one per player, also in the level editor) sets its own rotation each LateUpdate:
+`LookAt` a point on `MouseOrbit`'s camera plane with that camera's up, so it is square to the view
+and never to anything else. Anything drawing the world from another viewpoint (a second camera, a
+headset) must turn the labels after that LateUpdate for its own view; the game puts them back
+itself the next frame. They are also scaled by `ScaleRelativeToCamera`, from the same camera. For a
+headset, turning each about the vertical only, upright, towards the head is enough and keeps the
+labels as Besiege makes them; leave their scale to the game.
+
+`PlayerLabelManager` instantiates all its labels at Awake (a pool of 50 from `template`, under the
+template's parent) and only `SetActive`s them in LateUpdate. Take the whole pool once
+(`template.transform.parent.GetComponentsInChildren<PlayerLabel>(true, list)`) and skip inactive
+ones per frame: a periodic search for active labels finds a label only seconds after it shows (the
+local player's comes on when their machine starts simulating).

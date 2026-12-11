@@ -459,3 +459,24 @@ initialized" and carries on: the title works, but the level editor never loads (
 NullReferenceException in `BesiegeEntryPoint.InvokeEntryPointHandler`). Set
 `SteamAppId=346010 SteamGameId=346010` in the environment, as Steam itself does, with the
 Steam client running.
+
+## Pressing Besiege's keys from outside the keyboard
+
+Every control Besiege reads, machine keys included, ends in `Input.GetKey`, `GetKeyDown` or
+`GetKeyUp(KeyCode)` (`InputManager.GetControl`; the string overloads are used only by a few
+debug keys). They are one-line managed wrappers round internal calls (`GetKeyInt` and friends),
+so code that runs before UnityEngine loads (UnityDoorstop and Cecil) can put a test in front:
+`ldarg.0; call Time.get_frameCount; call YourHook(int, int); brfalse <original>; ldc.i4.1; ret`.
+Pass the frame number in from the patched IL and the hook needs no UnityEngine reference. Keep a
+state and a "since frame" per key and set changes for the *next* frame, so every script sees one
+`GetKeyDown`. Keys sent to the X server (XTest) instead reach whichever window has the keyboard
+focus, which for a game played in a headset is often not the game. Mouse buttons through XTest
+are fine: they go to the window under the pointer.
+
+## Holding the mouse button still starts a box selection
+
+`SelectionTool.ProcessDragSelecting` starts a box selection once the cursor has travelled
+`Screen.height / 80` pixels (squared distance) with the left button held, and, unless shift is
+held, deselects everything as the box appears. Anything that moves the cursor while it injects
+a held click (a pointer that hops between pixels, a remote input) lets go of the block it just
+selected. Hold the cursor still for as long as the button is down.

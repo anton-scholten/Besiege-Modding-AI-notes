@@ -291,6 +291,9 @@ Mono.CSharp          Mono.Cecil           System.CodeDom.Compiler
 CSharpCompiler       IKVM                 Microsoft           Mono.CompilerServices
 UnityEngine.WWW      UnityEngine.MasterServer                 PlayFab
 Steamworks           GameGrind            InternalModding     BesiegeDlc
+ModIO
+System.Environment   System.Runtime.Serialization             (since v1.91, 2026-12)
+System.Configuration System.Management                        (since v1.91)
 ```
 
 and these **exact type names are exempted**:
@@ -302,9 +305,24 @@ System.IO.Path          System.IO.SeekOrigin    System.Diagnostics.Stopwatch
 System.Security.Cryptography                    Mono.CSharp.Tuple`2 / `3
 ```
 
-plus four individually forbidden methods: `XmlSaver.Save`,
-`LevelXMLSaver.Create`, `UnityEngine.AssetBundle.LoadFromFile`,
-`LoadFromFileAsync`.
+plus methods forbidden by name, tested as exact `namespace.Type.Method`:
+`XmlSaver.Save`, `LevelXMLSaver.Create`, `UnityEngine.AssetBundle.LoadFromFile` and
+`LoadFromFileAsync`, `System.Type.Assembly`, `.Module`, `.GetConstructors`,
+`.GetConstructor`, `.MakeGenericType`, `.MakeArrayType`, `.GetType`, `.MakeByRefType`,
+`.InvokeMember`; since v1.91 also `UnityEngine.Application.CaptureScreenshot`,
+`System.Environment.Exit` and `FailFast`, `System.AppDomain.CreateDomain`, `ExecuteAssembly`
+and `Load`, `System.Activator.CreateInstance` and `CreateInstanceFrom`. The list also holds
+`Application.OpenURL`, `Application.Quit` and `Application.RequestUserAuthorization` without
+their namespace, so they never match: a mod may call them.
+
+**v1.91 (December 2026) closed `System.Environment`** except two parameterless getters,
+`Environment.NewLine` and `Environment.ProcessorCount` (`WhitelistedMethods`). Anything else on
+it refuses the assembly: `GetEnvironmentVariable`, `TickCount`, `GetFolderPath`,
+`CommandLine`, `StackTrace`. A mod that read a setting or key from the environment no longer
+loads; read it from the mod's data folder instead. `[Serializable]` is
+`System.SerializableAttribute`, outside `System.Runtime.Serialization`, and attributes are not
+scanned anyway. Every mod should be put through a check that copies these lists after each
+game update: the lists change with the game, and a stale copy passes what the loader refuses.
 
 Read carefully — shape is not what people assume:
 

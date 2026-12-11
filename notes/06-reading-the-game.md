@@ -351,3 +351,10 @@ turns about its centre of mass, which for a mesh of uneven parts is not where it
 round: Besiege's title planet swung towards the camera and back when tipped. Set
 `centerOfMass` (local) to the drawn middle while turning it, and put the old value back when
 done, since the game's own spin then turns about the new point too.
+
+## A whole decompile, when signatures are not enough
+
+`ilspycmd -p -o <dir> Besiege_Data/Managed/Assembly-CSharp.dll` writes every type as a `.cs` file
+(about 2600) in a minute or two; grep it for the behaviour on a dumped object (the dump's
+component list names the type). Installed as a .NET tool without a system-wide runtime it fails
+with "libhostfxr.so not found": point `DOTNET_ROOT` at the SDK's folder (`~/.dotnet`).

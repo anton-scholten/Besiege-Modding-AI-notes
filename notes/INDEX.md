@@ -15,13 +15,13 @@ bottom.
 ## 00-dangers.md
 
 - `10` The mod will not load, or the build lies
-- `31` A block or module does not appear, or appears as something else
-- `57` Saves and identity
-- `67` Lifecycle and global state
-- `91` Input and UI
-- `108` Rendering, physics, audio
-- `136` Publishing
-- `143` Working method
+- `32` A block or module does not appear, or appears as something else
+- `58` Saves and identity
+- `68` Lifecycle and global state
+- `92` Input and UI
+- `109` Rendering, physics, audio
+- `135` Publishing
+- `142` Working method
 
 ## 01-loader-and-blacklist.md
 
@@ -31,17 +31,17 @@ bottom.
 - `178` Asking whether another mod is installed
 - `214` `<LoadInTitleScreen />` decides when the mod's code first runs
 - `282` The blacklist is a namespace prefix test, with carve-outs
-- `378` The compiler is Besiege's own, and it is ancient
-- `416` A short public type name of your own collides three ways
-- `453` Compiled DLL or ScriptAssembly: the difference that matters
-- `490` Module attributes: required unless defaulted
-- `529` `modid` on a module element is optional
-- `554` When a block does not appear
-- `581` `ModIO` is the mod.io SDK, not Besiege's file helper
-- `593` A game update switches every mod off
-- `609` Going around the mod loader: doorstop and Cecil, not BepInEx
-- `676` Unity 5.4's allocator crashes past five 4 GB address windows
-- `701` What the game starts inherits the launch script
+- `396` The compiler is Besiege's own, and it is ancient
+- `434` A short public type name of your own collides three ways
+- `471` Compiled DLL or ScriptAssembly: the difference that matters
+- `508` Module attributes: required unless defaulted
+- `547` `modid` on a module element is optional
+- `572` When a block does not appear
+- `599` `ModIO` is the mod.io SDK, not Besiege's file helper
+- `611` A game update switches every mod off
+- `627` Going around the mod loader: doorstop and Cecil, not BepInEx
+- `694` Unity 5.4's allocator crashes past five 4 GB address windows
+- `719` What the game starts inherits the launch script
 
 ## 02-blocks.md
 
@@ -80,40 +80,42 @@ bottom.
 - `429` `MSlider.Value` does not clamp, and `Min`/`Max` are settable
 - `445` Hiding a block's controls from Besiege's mapper
 - `455` Starting the game from a shell needs Steam's app id
+- `463` Pressing Besiege's keys from outside the keyboard
+- `476` Holding the mouse button still starts a box selection
 
 ## 04-ui-factory.md
 
 - `3` Besiege's own interface cannot be borrowed
-- `49` What UI Factory is
-- `209` Four more that cost something to find
-- `241` Two that stop a panel dead
-- `274` Dragging a number in an `Input Field`
-- `326` One owner per `SetActive`, or the last writer wins
-- `341` Two rows governed by one control
-- `348` Rows that come and go, and closing up the gap
-- `373` Tooltips
-- `419` A window sized to its contents needs an edge to grow from
-- `428` Depend on it softly
-- `473` If you build a text field by hand
-- `498` Committing a setting is not the same as setting it
-- `527` Rebuild or rebind, but write every caption every time
-- `560` Do not churn `DisplayInMapper`
-- `575` The `Window` prefab's Viewport masks nothing until you size it
-- `617` Hover swell does not ask whether the control works
-- `631` The wheel over your panel also zooms the camera
-- `676` `Scrollbar` is one of Besiege's own type names
-- `685` The Bridge components, in full
-- `703` Any part of a window can be a drag handle
-- `722` Keep your canvas below `sortingOrder` 30000
-- `729` Own the window's anchors before remembering where it is
-- `743` You cannot colour a UI Factory graphic; put one of your own in front of it
-- `763` A button inside a button works; a heading that fits its own button is the work
-- `777` Whether a prefab's label is the prefab
-- `786` UI Factory has no colour picker, and Besiege's is out of reach
-- `816` Borrowing a prefab's own corners
-- `828` What is in UI Factory's sprite bundle cannot be listed
-- `841` Committing a typed value
-- `857` The house style: how a selector and a toggle are built
+- `60` What UI Factory is
+- `220` Four more that cost something to find
+- `252` Two that stop a panel dead
+- `285` Dragging a number in an `Input Field`
+- `337` One owner per `SetActive`, or the last writer wins
+- `352` Two rows governed by one control
+- `359` Rows that come and go, and closing up the gap
+- `384` Tooltips
+- `430` A window sized to its contents needs an edge to grow from
+- `439` Depend on it softly
+- `484` If you build a text field by hand
+- `509` Committing a setting is not the same as setting it
+- `538` Rebuild or rebind, but write every caption every time
+- `571` Do not churn `DisplayInMapper`
+- `586` The `Window` prefab's Viewport masks nothing until you size it
+- `628` Hover swell does not ask whether the control works
+- `642` The wheel over your panel also zooms the camera
+- `687` `Scrollbar` is one of Besiege's own type names
+- `696` The Bridge components, in full
+- `714` Any part of a window can be a drag handle
+- `733` Keep your canvas below `sortingOrder` 30000
+- `740` Own the window's anchors before remembering where it is
+- `754` You cannot colour a UI Factory graphic; put one of your own in front of it
+- `774` A button inside a button works; a heading that fits its own button is the work
+- `788` Whether a prefab's label is the prefab
+- `797` UI Factory has no colour picker, and Besiege's is out of reach
+- `827` Borrowing a prefab's own corners
+- `839` What is in UI Factory's sprite bundle cannot be listed
+- `852` Committing a typed value
+- `868` The house style: how a selector and a toggle are built
 
 ## 05-docking-a-window.md
 
@@ -142,6 +144,7 @@ bottom.
 - `304` Garbage is a hitch: Unity 5.4's collector stops the game 10-15 ms
 - `336` An unassigned `Quaternion` is (0,0,0,0), and it fails quietly
 - `345` Turning a game's physics body: velocity, and mind its centre of mass
+- `355` A whole decompile, when signatures are not enough
 
 ## 07-audio.md
 
@@ -289,6 +292,7 @@ bottom.
 - `96` Finding another player's machine, and its core block
 - `125` Players
 - `145` `StatMaster` says which side you are on
+- `151` Player name labels face the game camera, every LateUpdate
 
 ## 20-rendering-and-cameras.md
 
@@ -306,16 +310,16 @@ bottom.
 - `333` The player pauses when its window loses focus
 - `343` `UnityWebRequest` polling a local process keeps up with the frame rate
 - `359` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
-- `370` Re-aiming the game's thumbnail camera
-- `384` Recolouring a game particle system: start colour, not the material's tint
-- `402` The title screen is a 3D scene behind orthographic cameras
-- `557` The move, rotate and scale handles size themselves from `Camera.main`
-- `574` Moving the toolbars' buttons yourself
-- `717` The game's own window dragging
-- `733` Where the mouse is read, for a mod outside the loader
-- `761` The skin picker, and a block icon's skin
-- `778` Reading collider or renderer bounds while a level loads crashes the player
-- `786` Checked
+- `370` Middle-click focus is a click, not a press; `F1` resets the camera
+- `382` Re-aiming the game's thumbnail camera
+- `396` Recolouring a game particle system: start colour, not the material's tint
+- `414` The title screen is a 3D scene behind orthographic cameras
+- `571` The move, rotate and scale handles size themselves from `Camera.main`
+- `588` Moving the toolbars' buttons yourself
+- `752` The game's own window dragging
+- `768` Where the mouse is read, for a mod outside the loader
+- `796` The skin picker, and a block icon's skin
+- `813` Checked
 
 ## 21-many-particles-and-gpgpu.md
 

@@ -367,6 +367,18 @@ collider is on the floor's layer by necessity — yanks the camera in close when
 until it is named or tagged out. Name the GameObject with "Floor" in it (cannot fail), and set the tag in a
 `try` (setting a tag the project does not define throws).
 
+## Middle-click focus is a click, not a press; `F1` resets the camera
+
+`MouseOrbit` takes the focus key (`Scheme.General[5]`, the middle mouse button) on press and
+re-targets on release (`ProcessFocus` → `GetTarget`): `Camera.main.ScreenPointToRay(cursor)`,
+`RaycastAll` against its `LayerMask`, nearest hit wins, then the hit's Rigidbody (or the collider)
+becomes the target. Held longer than `maxFocusTime` (0.3 s, **scaled** `Time.deltaTime`) or with the
+cursor travelling over 200 px, the focus is dropped silently. Anything that sends it — a controller
+stick, a macro — must send a short click, not mirror a held button. Level scenery is mostly off
+that mask: middle-clicking a windmill does nothing on a monitor too. The camera reset is
+`F1` (`ResetCameraButton`, `Scheme.General` `ResetCamera`, non-rebindable, ignored while
+`StatMaster.stopHotkeys` or `inMenu`), calling `MouseOrbit.ResetCam()`.
+
 ## Re-aiming the game's thumbnail camera
 
 The load screen's thumbnails are taken by `ThumbnailCreator` (one in the scene, inactive with the screen;
@@ -408,7 +420,9 @@ three orthographic cameras at one pose, (0, 0, -5.8) looking down +Z: `Main Came
 that pose (orthographic flag cleared for the render — setting it resets the projection, so
 clear it first) the planets hold together in stereo. The logo and buttons do not: they are
 children of the `HUD Cam` object (`TITLE BIT`, `AlignTopRight`, `AlignBottomRight`, plus
-`TOOLTIPS` and a full-screen `FADE`), and the aligners put them back in the corners of
+`TOOLTIPS` and a full-screen `FADE`; since v1.91 `TITLE BIT` also holds the bottom-left store banner
+`DLC WISHLIST` (`OpenSteamStore`) and a one-time `TB Announce Window` (`AnnouncementWindow`), far from
+the logo, so measuring `TITLE BIT` whole spans the screen's left half), and the aligners put them back in the corners of
 whatever their camera's view currently is, every frame — so in perspective they cling to
 the edges of the picture whatever you do with the camera. Treat them as screen-space UI.
 `HUD Cam` has one more child, `Quad Big`: the planets' glow shafts (`MenuPlanetGlow`, additive,
@@ -587,6 +601,17 @@ transform by a screen delta, through `HUD Cam`. What the game does around that:
   `MORE (old)`, `SettingsContainer`, each with a child `fold out`/`Settings (Fold Out)` full of
   buttons of its own). Move the parent, and never collect buttons from inside a fold-out. The
   settings fold-out is screen-tall; it can only stay where the game opens it.
+- **Whether a fold-out is open is its button's `ToggleSettings.settingsOn`** (the one whose
+  `settingsParent` is the panel); closing, it slides the panel up by `lerpPosDirection` and only
+  then deactivates it. Do not judge it from where the panel's backing is: the info panel's
+  `fold out/BG` is sized (`AlignUIBetween`) to end where the bar was, above the button, open or not.
+  The open state survives a restart: a test can start with it either way.
+- **Advanced building rewrites the tools bar's places** (`AdvancedUIController.Toggle`, from the
+  key or the settings toggle): ground tool and eraser swap with mirror and paint, the bounds
+  toggle shows, the info button and the bin get new `localPosition`s, and the blocks after the
+  build surface are shifted one slot by swapping their `localPosition`s down the sibling chain.
+  Anything that moves these buttons must take a place the game writes since its own last move
+  as the game's new rest place, or it restores stale places and keeps a stale order.
 - **The tools' drop-down panels (move, rotate, mirror) have backgrounds that start at the top
   of the screen**, behind the bar. With the button lower down they show as a strip rising
   above it; shorten them to the button's top.
@@ -713,6 +738,16 @@ What the panels are made of:
   1 shown); the tip object is never switched off. Read `percent` by reflection to tell a tip
   on show from one that has faded; `activeInHierarchy` says nothing. Block tips
   (`BlockTooltip - <block>`) the same.
+- **A tip's `Tooltip` is not always on a parent.** On a button it usually is (the tip a child), but
+  in fold-out panels the tips are the panel's own children and their buttons are siblings: the
+  toggles panel's `fold out/Tooltip` (two, unnamed apart) belong to `Bounds Toggle (1)` (free build)
+  and `Allow Intersection (1)`; the info panel's `COM/TooltipCOM` to `COM/BG`, symmetry's
+  `SymmetryOptions/Pivot/Tooltip` to `Pivot/SetPivot`. `GetComponentsInParent<Tooltip>` from the
+  tip finds none (or the outer button's, with another `tooltipParent`). Search each ancestor's
+  subtree for the `Tooltip` whose `tooltipParent` is the tip, nearest first, and cache it.
+- **Some tips overflow their bubble.** Symmetry's "SET PIVOT" puts its two lines of description
+  below its dark card; on a monitor they sit over the dark bar, cut out or raised over anything
+  bright they are hard to read. Compare the `TextMesh` renderers' bounds with the `...BG` ones.
 
 ## The game's own window dragging
 
@@ -774,14 +809,6 @@ The bar's own icon follows the skin: `BlockButtonControl.SetMesh` swaps `myMeshF
 of the icon's mesh and `sharedMaterials` shows the default skin; copy the property block too
 (`GetPropertyBlock` / `SetPropertyBlock`), and copy again when the mesh or the block's `_MainTex`
 changes.
-
-## Reading collider or renderer bounds while a level loads crashes the player
-
-`Collider.bounds` over the HUD's buttons, read every two seconds from `Update` for a trace, crashed
-the player natively (SIGSEGV in Mono's runtime) twice in five runs, both right after the level's
-cameras came up; with the read held off until 5 s after `Application.isLoadingLevel` and friends
-cleared, none did in eight more. The same reads from camera callbacks had crashed during a load
-before. Hold any per-frame or periodic bounds query off while a scene loads.
 
 ## Checked
 
