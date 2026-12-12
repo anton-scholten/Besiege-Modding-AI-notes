@@ -186,7 +186,18 @@ private `startScale`. Measured as it stands, a window changes size as the pointe
 buttons. Shrink each such renderer's bounds about the scaled transform's pivot by rest / now
 (`startScale` read by reflection) and leave the transform alone: setting it back to rest for
 the measure and restoring it in the same frame crashed the player in Unity's transform code
-during the level editor's load, twice.
+during the level editor's load, twice. `startScale` is `objToScale`'s, which is often a child (the
+level editor's buttons): compare it with that transform, not the button's own, or every button
+reads as grown.
+
+**A button's click area can be widened without touching it.** Unity's mouse events
+(`OnMouseOver`, `OnMouseDown`, what every `ClickBehaviour` listens for) go to the object whose
+collider the ray hits, so a second `BoxCollider` added to the button's own object widens what
+it takes, nearest hit winning. Besiege's small corner buttons (set on ground and reset rotation
+on the move and turn tools, `MiniGroundTool` and `RefreshIcon`, their children; the level
+editor's `ResetRotation` and `EditGrid`, siblings of `Rotate` and `Grid`) already stand nearer the
+HUD camera than the big button, so a box from the small one out to the big one's corner takes
+the corner. `GetComponent<Collider>()` still returns the first, original collider.
 
 **A masked list measures as everything in it.** The title's mod list draws its rows with
 `Custom/Stencil/*` shaders, clipped by a `UIMask` renderer (shader `Custom/Stencil/Mask`); the
@@ -792,6 +803,23 @@ the mouse itself instead of moving the real one. A few facts decide how:
 
 Found with `./tools/peek.sh calls get_mousePosition` (add
 `-- <Managed>/UnityEngine.dll -- <Managed>/UnityEngine.UI.dll` for Unity's own).
+
+## Reading a render back: ARGB32, and no depth shader
+
+`Texture2D.ReadPixels` in 5.4 takes only ARGB32, RGB24, RGBAFloat or RGBAHalf textures. Into an
+RGBA32 one it logs "Unsupported texture format for ReadPixels" and leaves the texture as made: every
+pixel (0.804, 0.804, 0.804, 0.804), which reads as a real colour. `GetPixel` afterwards needs no
+`Apply`.
+
+The player ships no `Hidden/Internal-DepthNormalsTexture` (`Shader.Find` gives null), and no shader
+can be built at run time, so a mod cannot read depth. To learn whether anything stands between the
+camera and a surface, render with the far plane on that surface instead: a small off-axis camera
+through the surface's corners, `RenderWithShader(Shader.Find("Unlit/Color"), "RenderType")` over a
+clear of alpha 0, and every pixel with alpha is something in front. Fog off for it. That replacement
+still drew additive `Particles/Additive` meshes (transparent by their tag), so switch off your own
+see-through geometry for the render; materials whose `_Color` alpha is under the threshold are missed.
+Besiege VR used this to hide floating title texts behind planets and islands, one 32 × 32 render a
+frame, and took it out again: in the headset it did not work well enough to keep.
 
 ## The skin picker, and a block icon's skin
 

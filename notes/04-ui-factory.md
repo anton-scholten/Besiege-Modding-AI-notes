@@ -794,6 +794,24 @@ call, opposite treatment, and the failure is silent: a status line ends up ancho
 across the middle of the window looking like a placement bug. Check whether the `Text`
 you found is on the root before touching its rect.
 
+## Adding a toggle to the settings fold-out's GOD group
+
+The settings fold-out (`HUD/TopBar/Align (Top Right)/SettingsContainer/Settings (Fold Out)`) holds a
+`GOD` group: a heading TextMesh and a 3 × 3 grid of groups, each `BUTTON` (a `ToggleGodModeButton`:
+`redMaterial`, `darkMaterial`, `lockIcon`, `rendy`; `IsRuleOn`, `ToggleRule`, `UpdateVisual` virtual),
+`Tooltip` (TooltipText TextMeshes with `LocalisationChild`, strip those or your text is replaced) and
+`Icon`. A copy of one group with its `ToggleGodModeButton` swapped for a subclass of your own
+(deactivate the copy, `DestroyImmediate` the old component, `AddComponent` yours, copy the materials,
+reactivate) gets Besiege's look and its red/dark switching for free; override `IsRuleOn` and
+`ToggleRule`. The base `Set()` marks `StatMaster.GodTools.HasBeenUsed`. The fold-out's `BG` has a
+negative y scale: stretch it down by making it more negative and moving it by half the growth.
+A level object's `LevelPrefab.icon` is a ready icon texture for such a button.
+
+The block mapper's dark key cap is `InputGroupKeySelector.otherMaterial`, but nothing of the mapper is
+loaded until it has been opened once. A key cap's red is its texture ("Icon Sprite",
+`Particles/Alpha Blended`, no `_Color`, drawn by the cap and its `Background` child): darken a copy
+through `_TintColor`.
+
 ## UI Factory has no colour picker, and Besiege's is out of reach
 
 Besiege's own is the block mapper's paint selector, behind `InternalModding`, and it
@@ -945,3 +963,25 @@ rect.anchorMin = Vector2.zero; rect.anchorMax = Vector2.one;
 rect.offsetMin = Vector2.zero; rect.offsetMax = Vector2.zero;
 caption.raycastTarget = false;
 ```
+
+**Besiege's key caps can be borrowed.** The block mapper draws each key with a
+`Selectors.KeySelectorExtender` (prefabs `KeyPrefab1`, `KeyPrefab2`, `KeyPrefabFlip`, all loaded
+and kept **inactive**: `Resources.FindObjectsOfTypeAll` finds a couple of hundred). Instantiate
+one, `SetActive(true)` the copy (it stays inactive otherwise, and nothing draws), set its public
+`myKey` and call its protected `UpdateVisual()`: it shows the key as the mapper does, numpad digits
+with the keypad mark, arrows and mouse buttons as icons. Then switch off its behaviours and destroy
+its colliders, or clicks start rebinding. Measure it by its own renderer (the cap's background):
+its children include icons laid far wider, and an arrow's cap measured with them came out tiny.
+A machine's keys are `BlockBehaviour.KeyList` (`MKey`: `KeysCount`, `GetKey(i)`, `isEmulator`,
+`Ignored`) on `Machine.Active().BuildingBlocks`; a key pressed through a patched `Input.GetKey`
+fires them (03-keys-and-automation).
+
+## Besiege's intersection warning sits at the pointer
+
+`HUD/INTERSECT WARNING` (`IntersectWarning`, with `LerpAndFade` fading it in and out by colour and
+`SetAllRenderersOff`) is Besiege's "I N T E R S E C T I O N" notice when a block is placed into another.
+Its parts are under `VIS`: `BG` (dark card, `DarkBGtransp3_2`), `Arrow` (pointing at the block, left of
+the card), `Icon` (`WarningSign`) and `Text` (a `TextMesh`; also `IntersectWarning.text`).
+`WarningFromWorldPos` puts it beside the cursor, so with the cursor near the screen's edge it hangs
+partly off the screen. `IntersectWarning.Warning()` (static) shows it, handy for a test. A mod that
+moves it each frame is overridden only when the game shows it again.

@@ -309,7 +309,9 @@ more than once a second: invisible on a monitor at 60 fps, a stutter in a headse
 `System.GC.CollectionCount(0)` per frame and `GC.GetTotalMemory(false)` before and after a
 section. Keep the heap reads out of normal profiling: read at every one of ~60 marks a frame,
 the game crashed about one level load in five (a SIGSEGV in Unity's own loop, Besiege VR, 5 in ~22
-runs; none in 21 without them). The cause is not proven, but ask for them apart. What made the garbage, in order of size:
+runs; none in 21 without them). It came back once the heap reads were on again: a SIGSEGV in
+`std::_Rb_tree_increment` under the player loop right after the level editor loaded. The cause is
+not proven, but ask for them apart (Besiege VR: `BESIEGEVR_PROFILE=alloc` only). What made the garbage, in order of size:
 
 - **`Object.name` allocates a new string on every read** (it is copied out of native memory).
   A walk comparing names, or `name.Contains` in a parent loop, makes a string per node per frame.

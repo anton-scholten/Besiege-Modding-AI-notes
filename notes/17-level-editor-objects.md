@@ -234,3 +234,26 @@ Besiege 5.4.0f3, August 2026, with `./tools/peek.sh check`: `LevelEntity`,
 `SaveableDataHolder::AddSlider` / `AddColourSlider` / `AddMenu` / `AddToggle` /
 `AddValue`, `Modding.ModEntryPoint::OnEntityPrefabCreation`,
 `MapperType::DisplayInMapper`.
+
+**Every level object is in memory in every level, and tells its DLC.** `PrefabMaster`
+(`_PERSISTENT`) holds them under `OBJECTS/Prefabs/<folder>/<name>` (Animals, Brick, Buildings, DLC,
+Foliage & Environment, Humans, Primitives, Props, Virtual, Weaponry; about 420), whatever the level
+uses. A DLC object the player does not own is destroyed at start (`DlcManager.AddLevelPrefab`
+false), so `Find("Foliage & Environment/Asteroid")` is null without the Space DLC. The ID -> DLC map
+is the internal `BesiegeDlc.DlcManager`'s private `levelPrefabs` (reflection). To borrow a look,
+copy a `MeshFilter`'s mesh and its renderer's materials onto an object of your own: instantiating
+the prefab brings `BasicInfo`, fire and break scripts that expect a level's setup. Useful ones: a
+rock (`Props/BoulderBall`, or with Space `Foliage & Environment/Asteroid`), `Weaponry/Bomb`,
+`FireBall`, `ExplosiveBarrel` (`ExplodeOnCollide`).
+
+**Besiege's god tools are scene objects, some inactive.** `GodExplodeOnClick` (the explode-on-click
+god tool) is in every level but inactive until switched on: `FindObjectOfType` finds nothing,
+`Resources.FindObjectsOfTypeAll(typeof(GodExplodeOnClick))` does, and its public
+`Explodey(Vector3)` gives Besiege's own explosion (force, effect, multiplayer message) anywhere,
+honouring `StatMaster.Rules.DisableExplosions`. It also sets `StatMaster.GodTools.HasBeenUsed`.
+A dead `GodMeteorController` (drops a prefab at the clicked point) is in the code too. Beams in the
+levels are not reusable: the desert mirror (`DesertMirror1`) and the laser orbs (`EnableLaserOnSim`,
+`LaserTargetCheck`) live in their own level scenes. What they do to what they hit is reusable:
+`FireTag.Ignite(1f)` on the hit body's `FireTag` sets it alight (blocks too), and `LaserHit`
+(internal, on `LaserHitAI`, reachable by `SendMessage`) melts those levels' enemies.
+

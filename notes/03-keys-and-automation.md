@@ -480,3 +480,38 @@ are fine: they go to the window under the pointer.
 held, deselects everything as the box appears. Anything that moves the cursor while it injects
 a held click (a pointer that hops between pixels, a remote input) lets go of the block it just
 selected. Hold the cursor still for as long as the button is down.
+
+The other side of it: a pointer that never moves (a VR ray parked on one pixel) never starts a
+box selection at all. Do the box yourself the way Besiege does: its candidates are
+`ReferenceMaster.Selectables` (`ISelectable`: `GetCenter`, `identifier`, `IsSelected`, `IsDestroyed`),
+tested by centre against the box. That list was empty for blocks and for level objects; take
+blocks from `Machine.Active().BuildingBlocks` and level objects from `LevelEditor.Instance.Entities`
+(`List<LevelEntity>`, each an `ISelectable`). `BlockSelectionTool.CanDrag` is
+its `CanSelect` (selection ready and `StatMaster.Mode.selectedTool` 0-3 or 5), or advanced building
+with tool 4 or 6. Besiege's box starts with `DeselectAll(true, true)`
+unless multi-selecting, and applies changes with `Select(List<ISelectable>, true, false, additional)`
+(`SelectionTool.AdditionalData`, an empty list will do) and `Deselect(List<ISelectable>, false)` on the
+active tool (`AdvancedBlockEditor.Instance.selectionController` or
+`LevelEditor.Instance.selectionController`). Pick by `AddPiece.isEditingLevel`, not by `active`:
+in the level editor's scene the level's tool stays `active` while a machine is built, and its
+`CanSelect` (and so `CanDrag`) is false then, so a box through it never opens. Besiege draws its
+own rectangle on a uGUI canvas `SelectionBox`; a mod that shows canvases as panels must leave it out.
+Besiege's box refuses to start while
+`StatMaster.Mode.isTranslating/isRotating/isScaling`, `hudOccluding`, `gizmoOccluding`, or unless
+`CanDrag()`. In 3D the box is any volume you like (Besiege VR: a pyramid from the hand between two rays).
+Besiege's rectangle itself is a uGUI `Image` on `SelectionTool.selectionReference` (`Canvas/SelectionBox`):
+sprite `SelectionBoxBg`, 16 px, sliced with a 4 px border, a solid 2 px opaque border round a half-alpha
+fill, tinted white at alpha 0.14. It is not dashed.
+
+To test any of this with level objects, no game needs hosting: the title's level editor opens straight
+into `MasterSceneMultiplayer`, building a machine (`AddPiece.isEditingLevel` false). A test can place
+objects with `LevelEditor.Instance.AddEntity(int prefabId, Vector3 position, Quaternion rotation, Vector3
+scale, bool placementEffect)` (prefab ids as in `PrefabMaster`, e.g. 1002 the hut) and switch to editing
+the level with `LevelEditor.Instance.SetActiveTool(StatMaster.Tool.Translate)`: `UpdateEditingLevel`
+sets `isEditingLevel` whenever the level's tool is not 7 or an object brush is picked.
+
+**Rotate is a control, not a fixed key.** Building's rotate (`R` by default) is
+`OptionsMaster.CustomControls.Building[2]`; each `ControlOption.Keys` is one combination. It turns
+the ghost block and spins a build surface under the mouse (`AddPiece`, on `GetKeyDown`), and in the
+level editor turns the object about to be placed (on `GetKeyUp`). A tool that presses it should read
+the binding at the press rather than assume `R`.

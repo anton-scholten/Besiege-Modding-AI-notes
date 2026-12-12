@@ -111,11 +111,13 @@ bottom.
 - `754` You cannot colour a UI Factory graphic; put one of your own in front of it
 - `774` A button inside a button works; a heading that fits its own button is the work
 - `788` Whether a prefab's label is the prefab
-- `797` UI Factory has no colour picker, and Besiege's is out of reach
-- `827` Borrowing a prefab's own corners
-- `839` What is in UI Factory's sprite bundle cannot be listed
-- `852` Committing a typed value
-- `868` The house style: how a selector and a toggle are built
+- `797` Adding a toggle to the settings fold-out's GOD group
+- `815` UI Factory has no colour picker, and Besiege's is out of reach
+- `845` Borrowing a prefab's own corners
+- `857` What is in UI Factory's sprite bundle cannot be listed
+- `870` Committing a typed value
+- `886` The house style: how a selector and a toggle are built
+- `979` Besiege's intersection warning sits at the pointer
 
 ## 05-docking-a-window.md
 
@@ -142,9 +144,9 @@ bottom.
 - `238` Things that bit, or nearly did
 - `287` Searching the scene costs milliseconds, and `SingleInstanceFindOnly` searches every call
 - `304` Garbage is a hitch: Unity 5.4's collector stops the game 10-15 ms
-- `336` An unassigned `Quaternion` is (0,0,0,0), and it fails quietly
-- `345` Turning a game's physics body: velocity, and mind its centre of mass
-- `355` A whole decompile, when signatures are not enough
+- `338` An unassigned `Quaternion` is (0,0,0,0), and it fails quietly
+- `347` Turning a game's physics body: velocity, and mind its centre of mass
+- `357` A whole decompile, when signatures are not enough
 
 ## 07-audio.md
 
@@ -302,24 +304,25 @@ bottom.
 - `107` The title screen is all orthographic
 - `123` Squeezing the game into part of the window
 - `137` Finding Besiege's menus on screen
-- `217` Steering the game's mouse picking without moving the mouse
-- `245` Dragging the move and turn handles with a redirected pick
-- `267` The block outline is a second render from `Camera.main`'s view
-- `297` A camera rendering to a texture gets no mouse events
-- `317` A RenderTexture you copy into dies when the game goes fullscreen
-- `333` The player pauses when its window loses focus
-- `343` `UnityWebRequest` polling a local process keeps up with the frame rate
-- `359` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
-- `370` Middle-click focus is a click, not a press; `F1` resets the camera
-- `382` Re-aiming the game's thumbnail camera
-- `396` Recolouring a game particle system: start colour, not the material's tint
-- `414` The title screen is a 3D scene behind orthographic cameras
-- `571` The move, rotate and scale handles size themselves from `Camera.main`
-- `588` Moving the toolbars' buttons yourself
-- `752` The game's own window dragging
-- `768` Where the mouse is read, for a mod outside the loader
-- `796` The skin picker, and a block icon's skin
-- `813` Checked
+- `228` Steering the game's mouse picking without moving the mouse
+- `256` Dragging the move and turn handles with a redirected pick
+- `278` The block outline is a second render from `Camera.main`'s view
+- `308` A camera rendering to a texture gets no mouse events
+- `328` A RenderTexture you copy into dies when the game goes fullscreen
+- `344` The player pauses when its window loses focus
+- `354` `UnityWebRequest` polling a local process keeps up with the frame rate
+- `370` The orbit camera pushes itself in front of your colliders, unless they are named "Floor"
+- `381` Middle-click focus is a click, not a press; `F1` resets the camera
+- `393` Re-aiming the game's thumbnail camera
+- `407` Recolouring a game particle system: start colour, not the material's tint
+- `425` The title screen is a 3D scene behind orthographic cameras
+- `582` The move, rotate and scale handles size themselves from `Camera.main`
+- `599` Moving the toolbars' buttons yourself
+- `763` The game's own window dragging
+- `779` Where the mouse is read, for a mod outside the loader
+- `807` Reading a render back: ARGB32, and no depth shader
+- `824` The skin picker, and a block icon's skin
+- `841` Checked
 
 ## 21-many-particles-and-gpgpu.md
 
